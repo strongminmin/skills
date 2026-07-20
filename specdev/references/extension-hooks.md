@@ -150,7 +150,7 @@ Project Guard + intent/target/authority
 - Input: the already durable result, artifact paths, owning state, and Hook warning summary.
 - Run only after a successful, partial, or blocked operation result has an owning artifact/state record.
 - It cannot mutate committed artifacts, state, or business code, and failure never rolls back the operation.
-- Project configuration is not authorization to message, write to Cooper/MasterGo, commit/push Git, or mutate another system. Those actions still require the current user's explicit authorization.
+- Project configuration is not authorization to message, write to Figma, commit/push Git, or mutate another external system. Those actions still require the current user's explicit authorization.
 
 ## Skill Resolution
 

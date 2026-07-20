@@ -46,7 +46,7 @@ Use this shape as the common minimum. Resource-specific references may add acqui
   "requirement_id": "REQ-001",
   "kind": "design",
   "title": "Order creation page",
-  "provider": "mastergo",
+  "provider": "figma",
   "requiredness": "required",
   "approval_status": "draft",
   "state": "ready",
@@ -56,8 +56,8 @@ Use this shape as the common minimum. Resource-specific references may add acqui
       "revision": 1,
       "captured_at": "2026-07-15T08:00:00Z",
       "source_locator": {
-        "type": "mastergo_selection",
-        "canonical_ref": "document:<id>/node:<id>"
+        "type": "figma_node",
+        "canonical_ref": "file:<key>/node:<id>"
       },
       "acquisition_mode": "mcp",
       "provider_data": {},
@@ -72,8 +72,8 @@ Use this shape as the common minimum. Resource-specific references may add acqui
       "revision": 2,
       "captured_at": "2026-07-15T09:00:00Z",
       "source_locator": {
-        "type": "mastergo_selection",
-        "canonical_ref": "document:<id>/node:<id>"
+        "type": "figma_node",
+        "canonical_ref": "file:<key>/node:<id>"
       },
       "acquisition_mode": "mcp",
       "provider_data": {},

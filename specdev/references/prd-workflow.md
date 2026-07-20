@@ -2,32 +2,13 @@
 
 ## Purpose
 
-Create a traceable requirement from Cooper or manual source material while keeping immutable source facts separate from normalized analysis.
+Create a traceable requirement from manually supplied source material while keeping immutable source facts separate from normalized analysis.
 
 ## Supported Inputs
 
-- `cooper`: a user-provided Cooper knowledge-base page link or explicit resource/share ID.
 - `manual`: text, attachments, or local requirement files explicitly supplied by the user.
 
-Do not invent a third discovery source or search for related documents automatically.
-
-## Cooper Contract
-
-Before reading:
-
-1. Re-check that the Cooper read capability is callable.
-2. Extract the knowledge-page resource/share ID from the provided link.
-3. Read only the user-specified knowledge page using `Cooper.readContent`, with knowledge-page `appId=4`.
-4. Do not call Cooper search, recent resources, directory browsing, ordinary document reads, creation, or modification capabilities.
-
-Stop and report the exact blocker when:
-
-- the link cannot produce a usable resource/share ID;
-- Cooper is unavailable or unauthorized;
-- the page does not exist or is inaccessible;
-- the returned body is empty or incomplete.
-
-Never infer the PRD body from its URL, title, old chat context, or related documents after a read failure.
+Do not discover or search for related documents automatically.
 
 ## Persistence
 
@@ -45,8 +26,7 @@ sources/
 Record:
 
 - source ID and mode;
-- sanitized original link or attachment name;
-- external resource/share ID;
+- sanitized source locator or attachment name;
 - title and available section headings;
 - complete range read;
 - acquisition timestamp;
@@ -65,11 +45,11 @@ Raw snapshots are append-only. Never silently replace revision 1 with revision 2
 - An amendment manifest records at least `snapshot_kind: amendment`, `base_source_id`, `base_revision`, and `affected_sections`. It may amend several sources only when every baseline is explicit.
 - A later complete document may supersede or consolidate an amendment only after equivalence and coverage are verified.
 
-## Failed Acquisition Identity
+## Failed Source Reading
 
-- If Cooper fails before any usable content exists and no requirement has been created, do not allocate an empty requirement or source revision solely for the unreadable link. Update the safe capability diagnostic and report the blocker.
+- If an attachment or local file cannot be read before any usable content exists and no requirement has been created, do not allocate an empty requirement or source revision solely for the unreadable input. Report the blocker.
 - If a target requirement already exists, append a sanitized failed-attempt event and set the PRD gate to `blocked` or `failed` as appropriate; do not create a content revision.
-- Content later pasted by the user is a manual source. Treat it as the same logical source as a Cooper document only when the user or evidence establishes equivalence; otherwise keep separate source IDs.
+- Content later pasted by the user is a separate manual source. Treat it as the same logical source as an unreadable attachment or local file only when the user or evidence establishes equivalence; otherwise keep separate source IDs.
 
 ## Normalized `requirement.md`
 

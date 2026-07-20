@@ -9,7 +9,7 @@ Create a valid `.specdev` workspace and a durable, evidence-based project contex
 - Current project root and source tree.
 - Existing project documentation and build metadata.
 - Available architecture/code discovery tools.
-- Runtime-visible Cooper and MasterGo capabilities.
+- Runtime-visible Figma capabilities.
 
 ## Initialization Process
 
@@ -19,7 +19,7 @@ Create a valid `.specdev` workspace and a durable, evidence-based project contex
 4. If `.specdev` is partial, report a repair proposal. If it is schema-incompatible, stop and ask the user to remove or archive it before initializing again.
 5. Inspect the repository using project-preferred discovery tools.
 6. Replace the generated `PROJECT.md` placeholders with facts supported by files, manifests, or the code graph.
-7. Detect Cooper and MasterGo capabilities visible in the active AI runtime and report the result without persisting a capability cache.
+7. Detect Figma capabilities visible in the active AI runtime and report the result without persisting a capability cache.
 8. Validate `manifest.json`, `PROJECT.md`, and `.gitignore` before marking initialization complete.
 
 The helper creates only a safe skeleton. Initialization is not complete until the coordinating agent has inspected the project and populated `PROJECT.md`.
@@ -72,7 +72,7 @@ Report each conditional integration as:
 
 ```json
 {
-  "provider": "cooper",
+  "provider": "figma",
   "state": "not_configured | configured | unreachable | unauthorized | ready | unknown",
   "checked_at": "<timestamp>",
   "evidence": "<safe non-secret description>"
@@ -81,7 +81,7 @@ Report each conditional integration as:
 
 Rules:
 
-- Initialization succeeds when Cooper or MasterGo is missing.
+- Initialization succeeds when Figma is missing.
 - Re-check immediately before an operation uses the provider.
 - A configured provider is not necessarily reachable, authorized, or ready.
 - Do not persist a capability cache; a later operation must always run a fresh preflight.

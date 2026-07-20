@@ -1,11 +1,11 @@
 # Design Resource
 
-This document defines how `specdev` acquires, normalizes, validates, and refreshes visual design resources. MasterGo is the first provider, but normalized outputs must remain provider-neutral so later design providers can use the same downstream workflow.
+This document defines how `specdev` acquires, normalizes, validates, and refreshes visual design resources. Figma is the primary provider, but normalized outputs must remain provider-neutral so manual exports and later design providers can use the same downstream workflow.
 
 ## Contents
 
 - User experience and supported evidence
-- MasterGo capability and capture planning
+- Figma capability and capture planning
 - Read-only acquisition workflow
 - Raw and normalized artifact contract
 - Visual fidelity and implementation-readiness gates
@@ -16,13 +16,13 @@ This document defines how `specdev` acquires, normalizes, validates, and refresh
 The user may use a short phase-like expression:
 
 ```text
-specdev design <MasterGo link, screenshot, or design reference>
+specdev design <Figma node link, screenshot, or design reference>
 ```
 
 Equivalent natural-language requests must work, for example:
 
-- “把这个 MasterGo 设计稿补充到当前需求：<link>”
-- “读取我当前选中的页面，作为 REQ-003 的视觉稿”
+- “把这个 Figma 设计稿补充到当前需求：<node-specific link>”
+- “读取我当前选中的 Figma Frame，作为 REQ-003 的视觉稿”
 - “设计稿更新了，刷新一下当前需求的视觉资源”
 
 Do not require the user to learn provider modes, manifest fields, IDs, or command-line flags. Resolve the target requirement in this order:
@@ -36,38 +36,44 @@ Design acquisition requires an initialized project and a target requirement. If 
 
 ## Manual and Exported Design Evidence
 
-MasterGo is optional. When the user supplies design text, screenshots, exported annotations, token files, assets, or another readable design artifact:
+Figma access is optional. When the user supplies design text, screenshots, exported annotations, token files, assets, or another readable design artifact:
 
 1. set `provider` to `manual` or the actual export provider;
-2. use the user-declared page/frame/screen scope instead of requiring a MasterGo layer ID;
+2. use the user-declared page/frame/screen scope instead of requiring a Figma node ID;
 3. store exactly the supplied files/text under the immutable raw revision;
 4. normalize only supported observable facts;
 5. mark unavailable structure, interaction states, responsive rules, tokens, components, or assets as limitations/questions;
-6. never synthesize a MasterGo preview, variable payload, library result, or provider node identity.
+6. never synthesize a Figma screenshot, variable payload, component/code mapping, or provider node identity.
 
-Run MasterGo preflight only when the requested acquisition actually depends on MasterGo. Manual evidence uses the same provider-neutral normalized contract and traceability requirements, with quality gates adapted to the evidence type.
+Run Figma preflight only when the requested acquisition actually depends on Figma. Manual evidence uses the same provider-neutral normalized contract and traceability requirements, with quality gates adapted to the evidence type.
 
-## MasterGo Capability Model
+## Figma Capability Model
 
-MasterGo currently exposes two relevant MCP patterns:
+Figma exposes one primary design-to-code read plus complementary node-scoped reads:
 
-- **Vibe MCP** reads the active desktop file and selected layer. It can provide selected-layer structure/code, previews, variables, and subscribed component-library context.
-- **Magic MCP** obtains DSL or D2C data. DSL acquisition requires an exact `layerId`; D2C acquisition requires a `contentId` produced by MasterGo.
+- **`get_design_context`** is the primary acquisition path. For an exact `fileKey` and `nodeId`, it returns reference code, a screenshot, asset references, and contextual metadata.
+- **`get_metadata`** provides a lightweight hierarchy overview with node IDs, layer types, names, positions, and sizes. Use it only to resolve an already authorized scope, then read the selected node with design context.
+- **`get_screenshot`** captures an exact node as a visual baseline.
+- **`get_variable_defs`** captures variables and resolved values used by an exact node.
+- **`get_motion_context`** captures animation tracks, easing, and coordination data when motion is in scope.
+- **`download_assets`** captures an exact node render and source image fills from that node subtree.
+- **`get_code_connect_map` and design-context component data** record exact mappings between used Figma components and project code when available.
+- **Read-only `use_figma` inspection** is a narrow fallback for required properties that the standard read tools do not expose. It must remain within the exact authorized file/page/node scope.
 
-A design link may identify a document without identifying a usable frame or layer. Never guess the intended visual scope from a link title or from whichever layer happens to be selected.
+A Figma file link may identify a file without identifying a usable frame or node. Never guess the intended visual scope from the file title or an unrelated current selection.
 
 ### Preflight
 
-`specdev init` records a non-authoritative capability snapshot. Every `design` action that uses MasterGo must run a fresh read-only preflight because the desktop client, selected layer, authorization, and MCP connection may have changed.
+`specdev init` records a non-authoritative capability snapshot. Every `design` action that uses Figma must run a fresh read-only preflight because authorization, file access, node identity, and the connector may have changed.
 
 Classify the result as:
 
 | State | Meaning | Action |
 | --- | --- | --- |
-| `not_configured` | No compatible MasterGo read capability is exposed | Explain that MasterGo MCP must be installed/configured, then stop this resource action |
-| `unreachable` | MCP is configured but the service/client cannot be reached | Ask the user to start/reconnect MasterGo and retry |
+| `not_configured` | No compatible Figma read capability is exposed | Explain that the Figma connector/plugin must be installed or configured, then stop this resource action |
+| `unreachable` | Figma is configured but the service/client cannot be reached | Ask the user to reconnect Figma and retry |
 | `unauthorized` | The tool is reachable but cannot read the target | Ask the user to verify token, team/file access, or login |
-| `scope_missing` | Provider is ready but no exact layer, selection, or content ID is available | Ask the user to select the root frame or provide the missing ID |
+| `scope_missing` | Provider is ready but no exact node ID or explicit root selection is available | Ask the user for a node-specific link or explicit root selection |
 | `ready` | Provider, access, and exact scope are usable | Continue acquisition |
 
 Capability detection must be based on the MCP tools actually exposed to the current AI environment, followed by the least invasive read call needed to confirm reachability. Do not infer availability solely from a configuration file, and do not install or reconfigure MCP automatically.
@@ -84,17 +90,19 @@ Build a capture plan before reading content. The plan must name:
 
 Resolve the exact scope without guessing:
 
-1. Use a supplied Magic `layerId` or `contentId` when it identifies the intended scope.
-2. Otherwise require the intended root frame or coherent layer selection in the active MasterGo file.
-3. If a link identifies only a document, ask the user to select the page/frame or provide the missing ID.
+1. Use the `fileKey` and `nodeId` from a node-specific Figma link when they identify the intended scope.
+2. Otherwise require an explicit root Frame/node selection in the authorized Figma file.
+3. If a link identifies only a file, ask the user for a node-specific link or explicit root selection.
 4. Capture multiple roots as one resource only when they form one coherent implementation scope. Otherwise allocate separate resources.
 
-Do not treat Vibe, Magic DSL/D2C, preview, variables, library metadata, and exported assets as mutually exclusive modes. When several read-only capabilities are available, combine their complementary evidence:
+Do not treat design context, metadata, screenshots, variables, motion, Code Connect/component context, and assets as mutually exclusive modes. When several read-only capabilities are available, combine their complementary evidence:
 
-- use structure/DSL/D2C for hierarchy, geometry, layout constraints, and code-oriented properties;
-- use previews for visual baselines and effects that structure alone cannot prove;
-- use variables and library metadata for tokens, component identity, variants, and overrides;
-- capture relevant assets or export metadata instead of approximating images/icons from a preview;
+- use design context as the primary source for hierarchy, geometry, layout constraints, reference code, copy, and component context;
+- use metadata for scoped discovery and structural cross-checking, not as a substitute for design context;
+- use screenshots for visual baselines and effects that structured context alone cannot prove;
+- use variable definitions and component/Code Connect context for tokens, component identity, variants, overrides, and code mappings;
+- use motion context when interactions or animation are required;
+- download relevant renders and source assets instead of approximating images/icons from a screenshot;
 - preserve one provenance pointer for every acquired payload and every normalized field.
 
 Attempt every capture dimension required by the plan. A missing provider capability becomes an explicit coverage gap and may block implementation; it is not permission to omit the dimension silently.
@@ -105,22 +113,24 @@ The `design` resource action is an import operation, not a canvas-editing operat
 
 Allowed capabilities are read-only equivalents of:
 
-- selected layer structure/code;
-- selected layer preview image;
-- file variables/design tokens;
-- subscribed component-library metadata needed to understand used components;
-- DSL or D2C data for an explicitly identified scope;
-- provider-side diff reads when refreshing an existing snapshot.
+- design context for an exact Figma node;
+- limited metadata for resolving an explicitly authorized page/node scope;
+- screenshots for an exact node;
+- variable definitions used by an exact node;
+- motion context for an exact node;
+- component and Code Connect identity for components used by the exact scope;
+- exported renders and source assets from the exact node subtree;
+- read-only Plugin API queries for a required property unavailable through the standard read tools.
 
-Do not call node creation, node update, node replacement, node deletion, full design synchronization, variable update/removal, component creation, or page generation tools. A separate, explicitly authorized design-editing workflow would be required for those actions.
+Do not call node creation, node update, node replacement, node deletion, design generation/import/synchronization, variable update/removal, component creation, Code Connect mutation, asset upload, or page generation tools. A separate, explicitly authorized design-editing workflow would be required for those actions.
 
 ## Acquisition Workflow
 
 1. Resolve the target requirement and existing design resource, if refreshing.
-2. For MasterGo, run preflight and resolve the exact document/page/node scope. For manual/exported evidence, validate the user-declared screen/page/frame scope and supplied files.
+2. For Figma, run preflight and resolve the exact file/page/node scope. For manual/exported evidence, validate the user-declared screen/page/frame scope and supplied files.
 3. Build the required capture plan and mark each dimension `required`, `optional`, or `not_applicable` for the target UI scope.
 4. Run all available complementary read paths needed by the capture plan.
-5. Capture and sanitize raw structure, previews, variables, library data, copy, and assets before interpreting them.
+5. Capture and sanitize raw design context, metadata, screenshots, variables, motion, component/code mappings, copy, and assets before interpreting them.
 6. Allocate a resource ID or the next immutable revision only after usable evidence exists.
 7. Normalize the captured evidence into the provider-neutral visual contract below.
 8. Embed coverage/traceability in the design contract, create a visual-baseline artifact only when required, then run split and implementation quality gates.
@@ -137,9 +147,11 @@ For `DESIGN-001` revision 1, write:
 resources/design/DESIGN-001/
   manifest.json
   raw/rev-0001/
-    structure.*
+    design-context.*
+    metadata.*
     variables.json
-    library.json
+    motion.json
+    code-connect.json
     previews/
     assets/
   normalized/rev-0001/
@@ -150,7 +162,7 @@ resources/design/DESIGN-001/
     visual-baselines.json
 ```
 
-Only create raw files that the provider actually returned. Store acquisition metadata and capture-channel results in the revision entry of `manifest.json`, not a duplicate `raw/source.json`. Missing structure, variables, library data, or previews are represented as limitations in the manifest; never create plausible-looking synthetic raw files.
+Only create raw files that the provider actually returned. Store acquisition metadata and capture-channel results in the revision entry of `manifest.json`, not a duplicate `raw/source.json`. Missing design context, metadata, variables, motion, component/code mappings, screenshots, or assets are represented as limitations in the manifest; never create plausible-looking synthetic raw files.
 
 Validate `design-contract.json` and every created `visual-baselines.json` with the bundled schemas before advancing the resource or implementation gate. Validate each task comparison manifest with `visual-evidence` before accepting it as test/review evidence.
 
@@ -159,8 +171,8 @@ Validate `design-contract.json` and every created `visual-baselines.json` with t
 Record sanitized provider identity and capture metadata in the active revision entry of `manifest.json`:
 
 - provider and acquisition mode; use `composite` when several complementary read paths contribute;
-- one capture-channel record per Vibe, DSL/D2C, preview, variables, library, asset, manual, or export payload, including capability, exact scope, result, raw path, and limitation;
-- canonical document/page/node or content identifier;
+- one capture-channel record per design-context, metadata, screenshot, variable, motion, component/Code Connect, asset, read-only Plugin API, manual, or export payload, including capability, exact scope, result, raw path, and limitation;
+- canonical Figma file/page/node identifier;
 - user-supplied source type;
 - captured timestamp;
 - MCP capability names and provider version when exposed;
@@ -212,13 +224,13 @@ Example shape:
     {
       "screen_id": "SCREEN-checkout-confirmation",
       "name": "Checkout confirmation",
-      "source_nodes": ["mastergo:<document>/<node>"],
+      "source_nodes": ["figma:<file-key>/<node-id>"],
       "platform": "web",
       "viewports": [{"id": "desktop", "width": 1440, "height": 900}],
       "regions": [
         {
           "region_id": "REGION-summary",
-          "source_nodes": ["mastergo:<document>/<node>"],
+          "source_nodes": ["figma:<file-key>/<node-id>"],
           "bounds": {"x": 80, "y": 120, "width": 480, "height": 320},
           "layout": {"mode": "flex", "direction": "column", "gap": 16, "padding": [24, 24, 24, 24]},
           "style": {"fill_token": "color.surface.primary", "radius_token": "radius.lg"},
@@ -351,7 +363,7 @@ Record two scoped gates under `quality.details.gates`:
 - `split: pass | blocked | not_applicable` — screen/module boundaries and acceptance intent are reliable enough to assign work.
 - `implementation: pass | blocked | not_applicable` — every required capture and coverage dimension for the affected UI scope is complete, traceable, and tied to visual baselines.
 
-A `partial` manual or MasterGo resource may pass the split gate while blocking implementation. Do not promote the common resource state to `ready` until all required design quality gates pass. Do not let a visual task enter `implement` while its design resource is stale, its implementation gate is blocked, or its required baseline coverage is incomplete unless the user explicitly accepts a scoped visual deviation.
+A `partial` manual or Figma resource may pass the split gate while blocking implementation. Do not promote the common resource state to `ready` until all required design quality gates pass. Do not let a visual task enter `implement` while its design resource is stale, its implementation gate is blocked, or its required baseline coverage is incomplete unless the user explicitly accepts a scoped visual deviation.
 
 ## Task Handoff and Visual Verification
 

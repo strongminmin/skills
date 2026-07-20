@@ -13,7 +13,7 @@ Resolve the target requirement in this order:
 3. The only open requirement that can accept the resource.
 4. If still ambiguous, ask one concise question.
 
-API intake requires an initialized project and a target requirement. It does not require Cooper or MasterGo.
+API intake requires an initialized project and a target requirement. It does not require Figma.
 
 ## Accepted Inputs
 

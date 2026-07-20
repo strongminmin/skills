@@ -1,6 +1,6 @@
 ---
 name: specdev
-description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from Cooper or manual input, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into self-contained tasks, runs intake/research/plan/todo/implement/test/bugfix/review with durable artifacts and state transitions, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
+description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from manually supplied content, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into self-contained tasks, runs intake/research/plan/todo/implement/test/bugfix/review with durable artifacts and state transitions, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
 ---
 
 # SpecDev
@@ -13,8 +13,8 @@ Accept natural language as the primary interface. Treat these as optional intent
 
 ```text
 specdev init
-specdev prd <Cooper link or requirement content>
-specdev design <MasterGo link, screenshot, or design source>
+specdev prd <requirement content or file>
+specdev design <Figma node link, screenshot, or design source>
 specdev api <API information>
 specdev solution
 specdev split-tasks
@@ -35,7 +35,7 @@ Before every operation except initialization/help/status diagnostics:
 3. If missing, stop the requested operation and tell the user to run or ask for `specdev init` first.
 4. If partially initialized, route to repair guidance. If its schema is incompatible, stop and ask the user to recreate the development workspace instead of transforming it.
 
-Follow `@references/project-init.md` for initialization and capability detection. Initialization must succeed even when optional Cooper or MasterGo capabilities are unavailable.
+Follow `@references/project-init.md` for initialization and capability detection. Initialization must succeed even when optional Figma capabilities are unavailable.
 
 Run this guard before resolving a task target or loading phase references. Never interpret a missing workspace as permission to initialize automatically.
 
@@ -55,8 +55,8 @@ Resolve the target in this order:
 Load only the references required for the current intent:
 
 - Project initialization or refresh: `@references/project-init.md`, `@references/workspace-layout.md`, `@references/state-model.md`
-- PRD/Cooper/manual requirement intake: `@references/prd-workflow.md`, `@references/resource-model.md`, `@references/security.md`
-- Design/MasterGo resource: `@references/design-resource.md`, `@references/resource-model.md`, `@references/security.md`
+- PRD/manual requirement intake: `@references/prd-workflow.md`, `@references/resource-model.md`, `@references/security.md`
+- Design/Figma resource: `@references/design-resource.md`, `@references/resource-model.md`, `@references/security.md`
 - API resource: `@references/api-resource.md`, `@references/resource-model.md`, `@references/security.md`
 - Requirement technical solution: `@references/solution-workflow.md`, `@references/prd-workflow.md`, `@references/resource-model.md`
 - Task decomposition: `@references/split-workflow.md`, `@references/solution-workflow.md`, `@references/prd-workflow.md`, `@references/resource-model.md`
@@ -104,17 +104,17 @@ The requirement technical solution is conditional. Create `solution.md` only whe
 
 ### PRD Intake
 
-- Support Cooper links and manually supplied text/files.
-- For Cooper, use only the explicit knowledge-page read capability described in `@references/prd-workflow.md`; stop on read failure.
+- Support manually supplied text, attachments, and local requirement files.
+- Do not discover or search for related requirement documents automatically.
 - Preserve immutable raw source snapshots separately from the normalized current requirement view.
 - Never convert inference, assumption, or unresolved product questions into source facts.
 
 ### Resource Elaboration
 
 - Persist every resource using the common manifest, revision, hash, provenance, readiness, and limitation rules in `@references/resource-model.md`.
-- Treat MasterGo and Cooper as conditional capabilities. Re-check capability immediately before use.
+- Treat Figma as a conditional capability. Re-check capability immediately before use.
 - A missing optional MCP blocks only the operation that needs it, not project initialization, manual PRD intake, API intake, or standalone tasks.
-- For visual design, build a capture plan and combine complementary structure/DSL/D2C, preview, variable, component-library, copy, and asset evidence when available. Do not reduce the implementation handoff to a prose summary.
+- For visual design, build a capture plan and combine complementary Figma design context, metadata, screenshots, variables, motion, component/code mappings, copy, and asset evidence when available. Do not reduce the implementation handoff to a prose summary.
 - Keep separate split and implementation readiness. A partial design may support task boundaries while blocking visual implementation until required screens/states/viewports, geometry, tokens/assets, and visual baselines are complete.
 
 ### Task Split

@@ -31,8 +31,8 @@ This object is an internal reasoning model. Do not require the user to provide i
 | --- | --- |
 | 初始化、`specdev init` | `init` |
 | 刷新项目介绍、更新架构 | `project_refresh` |
-| PRD、Cooper 链接、需求文档 | `prd_intake` or `source_update` |
-| MasterGo、视觉稿、设计稿、Design Token | `design_intake` or `source_update` |
+| PRD、需求内容、需求附件或本地文件 | `prd_intake` or `source_update` |
+| Figma、视觉稿、设计稿、Design Token | `design_intake` or `source_update` |
 | API、接口文档、OpenAPI、请求响应 | `api_intake` or `source_update` |
 | 需求技术方案、整体方案、跨任务架构、`specdev solution` | `solution` |
 | 拆任务、`split-tasks` | `split` |

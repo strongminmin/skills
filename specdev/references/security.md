@@ -1,6 +1,6 @@
 # Security and External Resource Boundaries
 
-This document defines the safety boundary for all `specdev` resource acquisition, with explicit rules for Cooper and MasterGo.
+This document defines the safety boundary for all `specdev` resource acquisition, with explicit rules for Figma.
 
 ## Core Rules
 
@@ -29,37 +29,31 @@ Do not scan arbitrary home-directory configuration files when the runtime can re
 
 Do not create a durable capability cache. Runtime-local diagnostics may remain in memory or temporary tool output, but they are not project facts and must never become a workspace validity dependency.
 
-## Cooper Boundary
+## Figma Boundary
 
-For Cooper PRD import:
+For Figma visual-resource import, allow only read equivalents of:
 
-- Read only the knowledge page explicitly supplied by the user.
-- Use only the approved content-read capability, with the required application context defined by the PRD acquisition module.
-- Do not search Cooper, browse folders, enumerate recent resources, inspect unrelated pages, create documents, edit pages, add comments, or change collaborators.
-- If the requested page cannot be read completely, stop Cooper acquisition and ask for access correction or manually supplied content.
-- Do not infer document content from a link title, resource name, prior conversation, or neighboring Cooper pages.
-
-## MasterGo Boundary
-
-For MasterGo visual-resource import, allow only read equivalents of:
-
-- current selection structure/code;
-- current selection preview;
-- variables/design tokens;
-- relevant component-library metadata;
-- DSL or D2C for an exact user-authorized layer/content identifier;
-- design diff reads for an already captured resource.
+- design context for an exact user-authorized node;
+- limited metadata needed to resolve an explicitly authorized page/node scope;
+- screenshots for an exact node;
+- variable definitions used by an exact node;
+- motion context for an exact node;
+- relevant component, Code Connect, and library identity returned for the exact scope;
+- exported renders and source image assets from the exact node subtree;
+- read-only Plugin API inspection when the standard read tools cannot capture a required property.
 
 Do not invoke capabilities that:
 
 - generate or submit a page;
 - create, update, replace, move, or delete a node;
-- synchronize local HTML to a canvas;
+- generate, import, or synchronize content to the canvas;
 - create or mutate components;
 - create, update, reorder, or remove variables;
-- switch files/pages or broaden the selection without user direction.
+- add or modify Code Connect mappings;
+- upload assets;
+- switch files/pages or broaden the scope without user direction.
 
-A MasterGo link alone may not authorize the entire file. Capture only the exact frame/layer/content scope that the user supplied or deliberately selected. If the active selection is missing or ambiguous, ask the user to select the intended root rather than guessing.
+A Figma file link without a node ID does not authorize the entire file. Capture only the exact frame/node scope that the user supplied or deliberately selected. If the node target is missing or ambiguous, ask for a node-specific link or explicit root selection rather than guessing.
 
 ## Credential and Locator Handling
 
@@ -72,7 +66,7 @@ Never persist:
 - temporary signed asset URLs;
 - sensitive URL query parameters.
 
-Store a sanitized canonical locator sufficient for traceability, such as provider, document ID, page ID, node ID, layer ID, content ID, or Cooper resource ID. When the original URL contains a sensitive query string, retain only its safe canonical identity or a one-way hash.
+Store a sanitized canonical locator sufficient for traceability, such as provider, file key, branch key, page ID, or node ID. When the original URL contains a sensitive query string, retain only its safe canonical identity or a one-way hash.
 
 Redact secrets from command output, error messages, manifests, test reports, and user-facing summaries. Do not include raw MCP configuration when explaining a failure.
 
@@ -141,7 +135,7 @@ Report failures in terms the user can act on:
 - capability missing: identify the required MCP/provider without attempting installation;
 - unreachable: identify the client/service that must be started or reconnected;
 - unauthorized: identify the target resource whose access must be granted;
-- scope missing: ask for the exact link, selection, layer ID, or content ID;
+- scope missing: ask for the exact node-specific link, file key/node ID, or explicit root selection;
 - unsafe content: identify what was redacted or skipped and why;
 - partial capture: list which downstream candidates or phases are affected.
 
