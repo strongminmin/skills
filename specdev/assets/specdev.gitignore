@@ -1,0 +1,6 @@
+#Runtime-local routing state
+.local/
+
+#Atomic-write and allocation lock leftovers
+.manifest.lock/
+*.tmp-*

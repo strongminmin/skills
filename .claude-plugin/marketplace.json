@@ -1,0 +1,23 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "skills",
+  "owner": {
+    "name": "strongminmin",
+    "email": "ximina.sgr@gmail.com"
+  },
+  "metadata": {
+    "description": "Strongminmin skills by claude plugin",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "skills",
+      "description": "Strongminmin skills by claude plugin",
+      "source": "./",
+      "strict": false,
+      "skills": [
+        "./specdev"
+      ]
+    }
+  ]
+}

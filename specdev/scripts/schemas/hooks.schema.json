@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpecDev project skill hooks",
+  "type": "object",
+  "required": ["schema_version", "hooks"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "hooks": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "requirement.prd": { "$ref": "#/$defs/lifecycleMap" },
+        "resource.design": { "$ref": "#/$defs/lifecycleMap" },
+        "resource.api": { "$ref": "#/$defs/lifecycleMap" },
+        "requirement.solution": { "$ref": "#/$defs/lifecycleMap" },
+        "requirement.split": { "$ref": "#/$defs/lifecycleMap" },
+        "task.intake": { "$ref": "#/$defs/lifecycleMap" },
+        "task.research": { "$ref": "#/$defs/lifecycleMap" },
+        "task.plan": { "$ref": "#/$defs/lifecycleMap" },
+        "task.todo": { "$ref": "#/$defs/lifecycleMap" },
+        "task.implement": { "$ref": "#/$defs/lifecycleMap" },
+        "task.test": { "$ref": "#/$defs/lifecycleMap" },
+        "task.bugfix": { "$ref": "#/$defs/lifecycleMap" },
+        "task.review": { "$ref": "#/$defs/lifecycleMap" },
+        "requirement.acceptance": { "$ref": "#/$defs/lifecycleMap" },
+        "knowledge.reflection": { "$ref": "#/$defs/lifecycleMap" }
+      }
+    }
+  },
+  "$defs": {
+    "lifecycleMap": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "prepare": { "$ref": "#/$defs/bindingList" },
+        "contribute": { "$ref": "#/$defs/bindingList" },
+        "validate": { "$ref": "#/$defs/bindingList" },
+        "notify": { "$ref": "#/$defs/bindingList" }
+      }
+    },
+    "bindingList": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/binding" }
+    },
+    "binding": {
+      "type": "object",
+      "required": ["skill"],
+      "additionalProperties": false,
+      "properties": {
+        "skill": { "type": "string", "pattern": "\\S" },
+        "order": { "type": "integer", "minimum": 0 },
+        "instructions": { "type": "string", "pattern": "\\S" }
+      }
+    }
+  }
+}

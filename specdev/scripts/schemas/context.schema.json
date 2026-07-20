@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpecDev local context",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "active_requirement_id",
+    "active_task_id",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "active_requirement_id": {
+      "type": ["string", "null"],
+      "pattern": "^REQ-[0-9]{3,}$"
+    },
+    "active_task_id": {
+      "type": ["string", "null"],
+      "pattern": "^TASK-[0-9]{3,}$"
+    },
+    "updated_at": { "type": "string" }
+  }
+}

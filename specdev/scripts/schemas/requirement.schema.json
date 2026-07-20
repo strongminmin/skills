@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpecDev requirement status",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "entity_type",
+    "requirement_id",
+    "title",
+    "entity_revision",
+    "state",
+    "gates",
+    "solution",
+    "acceptance",
+    "reflection",
+    "blockers",
+    "next_action",
+    "created_at",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "entity_type": { "const": "requirement" },
+    "requirement_id": { "type": "string", "pattern": "^REQ-[0-9]{3,}$" },
+    "title": { "type": "string" },
+    "entity_revision": { "type": "integer", "minimum": 1 },
+    "state": {
+      "enum": [
+        "collecting",
+        "ready_to_split",
+        "split_draft",
+        "approved",
+        "delivering",
+        "acceptance",
+        "completed",
+        "archived"
+      ]
+    },
+    "gates": {
+      "type": "object",
+      "required": ["prd", "design", "api", "questions", "split"],
+      "properties": {
+        "prd": {
+          "enum": ["missing", "partial", "ready", "stale", "blocked", "failed"]
+        },
+        "design": {
+          "enum": [
+            "not_required",
+            "missing",
+            "partial",
+            "ready",
+            "stale",
+            "blocked",
+            "failed"
+          ]
+        },
+        "api": {
+          "enum": [
+            "not_required",
+            "missing",
+            "partial",
+            "ready",
+            "stale",
+            "blocked",
+            "failed"
+          ]
+        },
+        "questions": { "enum": ["clear", "blocked"] },
+        "split": { "enum": ["not_started", "blocked", "draft", "approved", "stale"] }
+      }
+    },
+    "solution": {
+      "type": "object",
+      "required": [
+        "state",
+        "revision",
+        "input_fingerprint",
+        "semantic_fingerprint",
+        "artifact",
+        "reason",
+        "blockers"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "unassessed",
+            "not_required",
+            "missing",
+            "draft",
+            "ready",
+            "stale",
+            "blocked"
+          ]
+        },
+        "revision": { "type": "integer", "minimum": 0 },
+        "input_fingerprint": {
+          "type": ["string", "null"],
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "semantic_fingerprint": {
+          "type": ["string", "null"],
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "artifact": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] },
+        "blockers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "acceptance": {
+      "type": "object",
+      "required": ["state", "revision", "input_fingerprint", "artifact", "blockers"],
+      "properties": {
+        "state": {
+          "enum": [
+            "not_started",
+            "in_progress",
+            "blocked",
+            "partial",
+            "failed",
+            "passed",
+            "passed_with_accepted_followups",
+            "stale"
+          ]
+        },
+        "revision": { "type": "integer", "minimum": 0 },
+        "input_fingerprint": { "type": ["string", "null"] },
+        "artifact": { "type": "string" },
+        "blockers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "reflection": {
+      "type": "object",
+      "required": ["state", "artifact"],
+      "properties": {
+        "state": {
+          "enum": ["not_started", "in_progress", "completed", "skipped"]
+        },
+        "artifact": { "type": ["string", "null"] }
+      }
+    },
+    "resources": { "type": "object" },
+    "split": {
+      "type": "object",
+      "required": ["state", "revision", "input_fingerprint", "candidate_ids", "approval"],
+      "properties": {
+        "state": { "enum": ["not_started", "blocked", "draft", "approved", "stale"] },
+        "revision": { "type": "integer", "minimum": 0 },
+        "input_fingerprint": { "type": ["string", "null"] },
+        "candidate_ids": { "type": "array", "items": { "type": "string" } },
+        "candidate_fingerprints": { "type": "object" },
+        "approval": { "type": "object" }
+      }
+    },
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "next_action": { "type": ["string", "null"] },
+    "created_at": { "type": "string" },
+    "updated_at": { "type": "string" }
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpecDev normalized design contract",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "resource_id",
+    "revision",
+    "screens",
+    "components",
+    "typography",
+    "interactions",
+    "responsive_rules",
+    "unknowns"
+  ],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "resource_id": { "type": "string", "pattern": "^DESIGN-[0-9]{3,}$" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "screens": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "screen_id",
+          "name",
+          "source_nodes",
+          "platform",
+          "viewports",
+          "regions",
+          "states",
+          "unknowns"
+        ],
+        "properties": {
+          "screen_id": { "type": "string" },
+          "name": { "type": "string" },
+          "source_nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+          "platform": { "type": "string" },
+          "viewports": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "width", "height"],
+              "properties": {
+                "id": { "type": "string" },
+                "width": { "type": "integer", "minimum": 1 },
+                "height": { "type": "integer", "minimum": 1 }
+              }
+            }
+          },
+          "regions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "region_id",
+                "source_nodes",
+                "bounds",
+                "layout",
+                "style",
+                "typography_refs",
+                "component_ref",
+                "asset_refs",
+                "unknowns"
+              ],
+              "properties": {
+                "region_id": { "type": "string" },
+                "source_nodes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "bounds": {
+                  "type": "object",
+                  "required": ["x", "y", "width", "height"],
+                  "properties": {
+                    "x": { "type": "number" },
+                    "y": { "type": "number" },
+                    "width": { "type": "number", "minimum": 0 },
+                    "height": { "type": "number", "minimum": 0 }
+                  }
+                },
+                "layout": { "type": "object" },
+                "style": { "type": "object" },
+                "typography_refs": { "type": "array", "items": { "type": "string" } },
+                "component_ref": { "type": ["string", "null"] },
+                "asset_refs": { "type": "array", "items": { "type": "string" } },
+                "unknowns": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "states": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["state_id", "baseline_refs", "deltas", "unknowns"],
+              "properties": {
+                "state_id": { "type": "string" },
+                "baseline_refs": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                "deltas": { "type": "array", "items": { "type": "object" } },
+                "unknowns": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          },
+          "unknowns": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "components": { "type": "array", "items": { "type": "object" } },
+    "typography": { "type": "array", "items": { "type": "object" } },
+    "interactions": { "type": "array", "items": { "type": "object" } },
+    "responsive_rules": { "type": "array", "items": { "type": "object" } },
+    "unknowns": { "type": "array", "items": { "type": "string" } },
+    "coverage": { "type": "object" },
+    "traceability": { "type": "object" }
+  }
+}
