@@ -13,6 +13,7 @@ SpecDev 适合需要以下能力的交付工作：
 - 在跨系统或跨任务决策出现时生成需求级技术方案；
 - 把需求拆成可评审的候选任务，并由用户决定激活哪些任务；
 - 按 `intake → research → plan → todo → implement → test → review` 推进正式任务；
+- 在上下文完整时通过 `specdev goal` 连续交付当前批准拆分中的全部必要任务，并逐任务提交；
 - 在测试失败时执行 `bugfix → retest` 闭环；
 - 当 PRD、设计、API 或技术方案变化时，只让真正受影响的任务回流；
 - 在任务级评审之外执行需求级端到端验收；
@@ -28,7 +29,7 @@ SpecDev 不会：
 - 用文件存在代替阶段完成、测试通过或评审批准；
 - 在设计导入流程中修改 Figma 文件；
 - 自动安装、配置或认证 Skill、MCP、Figma 连接器；
-- 因为评审或验收通过就自动提交或推送 Git；
+- 在普通工作流中因为评审或验收通过就自动提交，或在任何工作流中自动 push Git；
 - 迁移旧版或不兼容的 `.specdev` Schema。
 
 如果只需要一次性、无需状态和证据追踪的小改动，完整需求流程可能显得过重；这类工作可以通过 SpecDev 的 standalone task 进入，也可以选择更轻量的项目工作流。
@@ -44,6 +45,7 @@ SpecDev 不会：
 | Candidate | 拆分产生的候选任务，尚未成为正式开发任务 |
 | Formal Task | 经过 `intake` 激活、位于 `.specdev/tasks/` 的正式工程任务 |
 | Phase | 正式任务的开发阶段；每个阶段都有持久化产物和完成门禁 |
+| Goal | Requirement 级连续执行意图；复用现有状态，只保存冻结基线、任务游标和修复次数 |
 | Acceptance | 将多个已完成任务组合起来验证当前完整需求 |
 | Reflection | 不影响交付完成状态的复盘和候选知识沉淀 |
 
@@ -61,7 +63,7 @@ PRD、设计和 API 是并行的版本化输入，不是线性阶段。`solution
 
 - Node.js：用于运行内置状态 helper，完成原子初始化、ID 分配、指纹和 Schema 校验；
 - Figma 读取能力：仅 Figma 设计导入需要，缺失时不影响初始化、手工 PRD、API 或 standalone task；
-- Git：仅 `specdev commit` 操作需要。
+- Git：`specdev commit` 和会自动逐任务提交的 `specdev goal` 需要。
 
 > **Needs Verification**：本目录没有定义某个具体 Agent 宿主的安装、发布或注册方式。请按当前运行环境的 Skill 加载机制安装本目录。
 
@@ -145,6 +147,14 @@ specdev continue
 
 此时 SpecDev 会按顺序修复或执行缺失的 `intake → research → plan`，但不会跳过前置证据。
 
+当当前 Requirement 的 Solution、批准拆分、所有任务上下文、视觉/API 实现资源、验证环境和 Git 边界都已经完整时，可以连续执行全部必要任务：
+
+```text
+specdev goal
+```
+
+Goal 会按硬依赖顺序逐个激活任务，自主执行到 Review，通过后立即创建该任务的原子 Commit，再进入下一个任务。任一任务、测试、Review、资源、环境或 Commit 出现未解决阻塞时，Goal 会停止并保留当前任务，不会跳过到后续任务。
+
 ### 6. 完成、提交和验收
 
 任务测试、修复和评审完成后：
@@ -161,7 +171,7 @@ specdev commit
 specdev reflection
 ```
 
-Commit 是可选 Git 检查点，不是任务阶段或需求完成门禁；只有显式 commit 意图才会创建提交，且不会自动 push。
+Commit 是可选 Git 检查点，不是任务阶段或需求完成门禁；只有显式 commit 意图，或当前显式 Goal 所授予的逐任务/剩余需求提交权限，才会创建提交，且不会自动 push。
 
 ## 用户入口
 
@@ -174,6 +184,7 @@ Commit 是可选 Git 检查点，不是任务阶段或需求完成门禁；只�
 | `specdev solution` | 评估并生成需求级技术方案 |
 | `specdev split-tasks` | 生成候选任务和覆盖矩阵 |
 | `specdev hooks` | 查看或配置 Skill Hooks |
+| `specdev goal` | 预检并连续完成当前批准拆分中的全部必要任务，逐任务提交并执行需求验收 |
 | `specdev intake` | 激活候选任务或创建 standalone task |
 | `research / plan / todo / implement / test / bugfix / review` | 执行或修订指定任务阶段 |
 | `specdev continue` | 从持久化状态推进一个阶段 |
@@ -251,6 +262,8 @@ GraphQL、WebSocket、RPC 和消息/事件契约可以保存为原始证据，�
 
 拆分产生 Candidate，不产生 Formal Task。只有明确批准或明确启动某个 Candidate 时，`intake` 才会创建正式任务。详见 [`split-workflow.md`](references/split-workflow.md)。
 
+`specdev goal` 可以作为对当前已批准 Split 中全部必要 Candidate 的明确顺序激活意图，但仍只会一次激活一个任务，并且必须先通过完整的全任务上下文门禁。
+
 ## Formal Task 工作流
 
 ```text
@@ -281,6 +294,20 @@ intake → research → plan → todo → implement → test → review
 
 详见 [`task-workflow.md`](references/task-workflow.md) 和各阶段文档。
 
+### Requirement Goal
+
+`specdev goal` 不增加 Goal 实体或新生命周期。执行游标直接保存在 Requirement `status.json.goal` 中，只包含：
+
+- 当前 Requirement/Solution/Split/Resource 的冻结输入指纹；
+- 按硬依赖拓扑排序后的 Candidate 顺序；
+- 当前 Candidate 和 Formal Task；
+- 每个稳定缺陷的 Bugfix 尝试次数；
+- 开始/停止时间和停止原因。
+
+开始前会对全部 Candidate 做一次性门禁检查，重点包括当前 Solution 与批准 Split、阻塞问题、视觉基准覆盖、设计/API 实现门禁、测试与运行环境，以及可安全逐任务提交的 Git 边界。每个任务激活前和进入 Implement 前还会重新检查当前输入。
+
+同一个稳定缺陷最多自主执行两次 `bugfix → retest`。第二次 Retest 仍失败时，Goal 停止，保留当前任务和代码，不提交、不清理，也不进入下一个任务。恢复必须再次明确执行 `specdev goal`。所有任务完成并提交后，Goal 自动执行 Requirement Acceptance，并在通过后提交剩余的原子 Requirement 改动。详见 [`goal-workflow.md`](references/goal-workflow.md)。
+
 ## 验收、提交与复盘
 
 ### Requirement Acceptance
@@ -302,6 +329,8 @@ Requirement 只有在当前 Solution、Split、所有必要任务、开放问题
 - 不自动 push、amend、rebase 或 reset。
 
 推荐在 Task Review 批准后提交该任务的原子改动，并在 Requirement Acceptance 后只提交剩余的集成或需求级改动。详见 [`commit-workflow.md`](references/commit-workflow.md)。
+
+普通工作流只推荐这些检查点；`specdev goal` 的直接请求已经提供受限提交权限，因此会在每个任务 Review 通过后自动提交，并在 Acceptance 通过后提交剩余的原子 Requirement 改动。
 
 ### Reflection
 
@@ -338,6 +367,8 @@ prepare → core acquisition → contribute → validate
 ```
 
 Hook 只提供候选内容或检查意见，不能取代 SpecDev 的目标解析、权限检查、质量门禁和状态所有权。Hook 配置也不授权外部消息、Figma 写入、Git commit/push 或递归执行 SpecDev。详见 [`extension-hooks.md`](references/extension-hooks.md)。
+
+Goal 本身不增加 Hook operation；Goal 内实际执行的 Task Phase 和 Acceptance 仍运行各自已有的 Hook 生命周期。Goal 自动提交发生在 Hook 之外。
 
 ## 工作区结构
 
@@ -379,6 +410,8 @@ Hook 只提供候选内容或检查意见，不能取代 SpecDev 的目标解析
 ```
 
 目录按需创建。`.specdev/.local/context.json` 只保存可丢弃的本地选择状态，不参与工作区有效性，也不应进入版本控制。完整结构见 [`workspace-layout.md`](references/workspace-layout.md)。
+
+Goal 不创建 `.specdev/goals/`。它的执行游标位于对应 Requirement 的 `status.json`，Task 状态和 Git 历史仍分别是阶段进度与提交的唯一真相。
 
 ## 版本、状态与变更传播
 
@@ -425,6 +458,12 @@ Candidate 只是可评审提案。必须经过明确批准并由 `intake` 激活
 
 未指定目标阶段时，`continue` 只推进一个阶段。如果希望连续推进，应明确目标，例如“推进到 test”。
 
+如果希望自动完成当前 Requirement 的全部已批准任务，应明确使用 `specdev goal`。停止后的 Goal 也只能由新的 Goal 意图恢复；普通 `continue` 不继承自动提交权限。
+
+### Goal 遇到阻塞后继续下一个任务
+
+Goal 不跳过阻塞任务。相同缺陷经过两次 Bugfix/Retest 仍未解决，或出现资源、环境、Review、Git/Commit 阻塞时，整个 Goal 停止并保留当前工作。
+
 ### 把 `solution.md` 当作 Task Plan
 
 Solution 负责跨任务决策；`plan.md` 负责一个 Formal Task 的具体实现方案。
@@ -464,6 +503,7 @@ node scripts/state-helper.mjs set-context <project-root> <requirement-id|-> <tas
 - [API 资源](references/api-resource.md)
 - [需求级技术方案](references/solution-workflow.md)
 - [任务拆分](references/split-workflow.md)
+- [Requirement Goal](references/goal-workflow.md)
 - [正式任务工作流](references/task-workflow.md)
 - [工作区布局](references/workspace-layout.md)
 - [状态模型](references/state-model.md)

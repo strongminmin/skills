@@ -77,6 +77,8 @@ Only `passed` normally satisfies the review gate. `partial` requires an explicit
 - `blocked`: keep test blocked and record the recovery action
 - `partial`: remain in test or wait for an explicit decision; do not silently promote it to passed
 
+During `specdev goal`, `blocked` or `partial` stops the complete goal immediately. A failed initial test may enter bugfix. A failed retest may enter another bugfix only while the same stable defect has fewer than two completed attempts; the second failed retest stops the goal.
+
 For retest:
 
 - close only defects whose fixes are confirmed by evidence

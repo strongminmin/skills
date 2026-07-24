@@ -70,6 +70,8 @@ Optional:
 - `needs_followup`: return to an affected task phase
 - `blocked_by_unresolved_risk`: remain blocked until the risk is resolved or explicitly accepted by the proper authority
 
+During `specdev goal`, a review finding that requires code or behavior correction invalidates the review and stops approval. Record a stable defect when applicable, route to the earliest affected phase, then require current retest and review evidence. Apply the same two-attempt per-defect budget as test-discovered defects. A non-defect decision or risk blocker stops the complete goal immediately.
+
 ## Completion Criteria
 
 Review is complete when:
@@ -84,6 +86,8 @@ Review is complete when:
 The formal task becomes completed only for `approved` or a valid `approved_with_followups` disposition. For requirement-scoped tasks, notify the parent requirement workflow so it can recompute delivery progress; do not mark the parent requirement completed here.
 
 Once the task state is durably completed, recommend `specdev commit` as the next Git action. The commit is an optional checkpoint rather than a review gate: do not auto-commit, keep unrelated work out, and do not reopen or downgrade the task when the user chooses to commit later. Follow `@references/commit-workflow.md` when the user gives explicit commit intent.
+
+During a current goal execution, the explicit goal request supplies bounded commit intent. Create the atomic task commit after the approving review and stop the goal if its boundary is unsafe or the commit fails.
 
 ## Reflow Rule
 

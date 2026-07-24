@@ -22,6 +22,8 @@ Read:
 
 Do not invent bugfix work when no unresolved defect or explicitly accepted defect report exists.
 
+When running under `specdev goal`, read the parent requirement goal cursor and attempt count for every selected stable defect. If the same unresolved defect already has two completed bugfix attempts, stop the complete goal before changing code.
+
 ## Outputs
 
 Required:
@@ -53,6 +55,7 @@ Conditionally required:
 9. mark implemented fixes `fixed_pending_retest`.
 10. For a visual defect, rerender the affected baseline combination at the exact viewport/theme/state and attach the new actual evidence without replacing the previous failed run.
 11. hand the task back to `test` with required retest and regression scope.
+12. During goal execution, increment the matching stable defect attempt count only after a real fix pass reaches this retest handoff. A failed reproduction, no-op edit, or unavailable environment stops the goal without consuming another attempt.
 
 ## Defect Lifecycle
 
@@ -76,6 +79,8 @@ A bugfix pass is complete when:
 - visual fixes identify the exact baseline combinations that require comparison during retest
 
 The overall task is not complete at the end of bugfix.
+
+Under goal execution, a second failed retest for the same unresolved defect stops the complete goal. Do not perform a third autonomous fix or advance another candidate.
 
 ## State Transition
 

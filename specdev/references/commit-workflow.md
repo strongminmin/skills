@@ -11,6 +11,8 @@ Generate and create one atomic Git commit for the current delivery change. Follo
 
 Do not create `commit.md`, `commit.json`, a commit array in `status.json`, or another Git-history projection. Do not block task or requirement completion merely because the user has not committed yet.
 
+`specdev goal` is the sole bundled orchestration exception to the ordinary recommendation-only checkpoints. Its explicit invocation supplies bounded authority for one atomic commit after each task reaches an approving review and one residual requirement commit after passing acceptance. It still uses this complete workflow and never authorizes push.
+
 ## Intent and Target
 
 Treat these as commit intent:
@@ -19,10 +21,11 @@ Treat these as commit intent:
 - 提交当前任务、提交这个修复、生成 commit message 并提交；
 - 只生成 commit message，不提交；
 - 提交当前需求剩余改动。
+- a currently executing `specdev goal`, limited to its reviewed current task or residual accepted requirement change.
 
 Resolve an explicit task or requirement when provided. Otherwise use active context only when it clearly matches the changed files. A project-level commit needs no artificial task target.
 
-Never auto-commit only because `review` or `acceptance` passed. Recommend the checkpoint and wait for explicit commit intent. An explicit commit request authorizes one in-scope commit, not push, amend, rebase, reset, cleanup, or unrelated staging.
+Never auto-commit only because an ordinary `review` or `acceptance` passed. Recommend the checkpoint and wait for explicit commit intent. A current explicit goal request already supplies the limited intent described above. Either form of intent authorizes one in-scope commit at a time, not push, amend, rebase, reset, cleanup, or unrelated staging.
 
 ## Discovery
 
@@ -33,6 +36,7 @@ Before generating a message:
 3. Inspect the current branch, `git status --short`, staged diff, unstaged diff, untracked files, and recent commit subjects.
 4. Read the active task/requirement artifacts only when they help establish intent and file scope.
 5. Identify secrets, generated output, temporary files, dependency artifacts, or unrelated user changes that must not enter the commit.
+6. During goal execution, verify that the resolved task matches the parent requirement goal's current candidate/task cursor before changing the index.
 
 Use the staged diff as the message source after the final staging boundary is established. Do not infer the commit solely from chat history, filenames, `implementation-log.md`, or the unstaged worktree.
 
@@ -48,6 +52,8 @@ Create one commit only when its changes form one reviewable intent.
 - Do not stage or modify unrelated user changes.
 
 If the boundary is unambiguous and the user explicitly requested `commit`, stage the exact paths and continue without another confirmation. Ask before staging when files are mixed, partially related, user-authored outside the target, or unsafe to separate.
+
+During goal execution, a mixed, ambiguous, unsafe, or changed boundary stops the complete goal instead of silently omitting files or advancing another candidate. Preserve the worktree/index and record the recovery action in the parent requirement.
 
 If there are no committable changes, report a no-op. Do not create an empty commit unless the user explicitly asks for one.
 
@@ -122,6 +128,8 @@ If the user supplies an exact message, validate it against the staged diff and p
 
 Do not push. Do not amend an existing commit unless the user explicitly requests amend and understands which commit will change.
 
+During goal execution, resolve the commit result from Git history and the final diff. Do not copy the SHA or a commit-complete flag into requirement `status.json.goal`.
+
 ## Checkpoint Behavior
 
 ### After Task Review
@@ -129,9 +137,11 @@ Do not push. Do not amend an existing commit unless the user explicitly requests
 When task review concludes `approved` or valid `approved_with_followups`:
 
 - mark the task completed using the normal review rules;
-- recommend `specdev commit` as the next Git action;
+- recommend `specdev commit` as the next Git action during an ordinary task workflow;
+- during goal execution, create the atomic task commit immediately under the goal's bounded authority;
 - include the task's code, tests, relevant SpecDev artifacts, and review result only when they form one atomic change;
-- after commit, recommend the next requirement task, requirement acceptance, or optional standalone-task reflection.
+- after an ordinary commit, recommend the next requirement task, requirement acceptance, or optional standalone-task reflection;
+- after a goal commit or verified no-op, advance to the next ordered candidate; stop the goal when the commit fails.
 
 For a standalone bug-fix task, default to `fix`. For a feature task, default to `feat` only when the diff actually adds capability. An individual fix inside a larger active task may be committed earlier when the user explicitly requests it and the fix has current verification evidence.
 
@@ -140,10 +150,12 @@ For a standalone bug-fix task, default to `fix`. For a feature task, default to 
 When requirement acceptance concludes `passed` or authorized `passed_with_accepted_followups`:
 
 - mark the requirement completed using the normal acceptance rules;
-- recommend `specdev commit` for remaining integration, acceptance, and requirement artifacts;
+- recommend `specdev commit` for remaining integration, acceptance, and requirement artifacts during an ordinary acceptance workflow;
+- during goal execution, create the residual requirement commit immediately under the goal's bounded authority;
 - commit only the residual atomic change; do not repeat code already committed after task review;
 - report a no-op when the worktree contains nothing new;
-- after commit, recommend optional reflection.
+- after commit, recommend optional reflection;
+- if the goal residual commit fails, preserve the valid completed requirement state, stop the goal, and record the exact commit recovery action.
 
 ### At Any Other Time
 
@@ -157,6 +169,8 @@ Allow the commit. State clearly that it is a checkpoint for incomplete work when
 - Secret or unsafe file: exclude it and stop if the remaining boundary is uncertain.
 - Hook failure: preserve the index/worktree, report the hook output, and do not claim success.
 - Commit race or changed index: re-read the staged diff and regenerate the message before retrying.
+
+Every commit failure during goal execution stops the complete goal. Do not activate or advance another candidate and do not reinterpret the failed commit as a task failure.
 
 ## Completion Report
 

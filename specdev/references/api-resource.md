@@ -141,6 +141,8 @@ When split passes but implementation is blocked:
 
 Set the common resource state to `ready` only when all required API quality gates pass. An unsupported protocol or unreadable required source uses `blocked`; a previously usable contract invalidated by a dependency uses `stale`.
 
+`specdev goal` preflight requires every API-dependent candidate to pass the implementation gate before any candidate executes. One blocked implementation contract stops the whole preflight; goal intent does not accept a proposed or incomplete API contract.
+
 ## Manifest Extension
 
 Use the common manifest in `resource-model.md` rather than creating a second status schema. Put operation identity in the active revision object's `provider_data`:

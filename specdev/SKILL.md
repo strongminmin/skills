@@ -1,6 +1,6 @@
 ---
 name: specdev
-description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from manually supplied content, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into self-contained tasks, runs intake/research/plan/todo/implement/test/bugfix/review with durable artifacts and state transitions, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
+description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from manually supplied content, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into self-contained tasks, runs intake/research/plan/todo/implement/test/bugfix/review with durable artifacts and state transitions, autonomously delivers every approved requirement task through goal execution, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, run all approved requirement tasks to completion, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
 ---
 
 # SpecDev
@@ -19,6 +19,7 @@ specdev api <API information>
 specdev solution
 specdev split-tasks
 specdev hooks
+specdev goal
 specdev intake | research | plan | todo | implement | test | bugfix | review
 specdev commit
 specdev continue | status | acceptance | reflection
@@ -61,6 +62,7 @@ Load only the references required for the current intent:
 - Requirement technical solution: `@references/solution-workflow.md`, `@references/prd-workflow.md`, `@references/resource-model.md`
 - Task decomposition: `@references/split-workflow.md`, `@references/solution-workflow.md`, `@references/prd-workflow.md`, `@references/resource-model.md`
 - Skill Hook configuration: `@references/extension-hooks.md`, `@references/routing.md`, `@references/workspace-layout.md`, `@references/security.md`
+- Autonomous requirement delivery: `@references/goal-workflow.md`, `@references/routing.md`, `@references/state-model.md`, `@references/solution-workflow.md`, `@references/split-workflow.md`, `@references/resource-model.md`, `@references/security.md`, `@references/task-workflow.md`, `@references/task-structure.md`, `@references/artifact-rules.md`, `@references/update-rules.md`, `@references/commit-workflow.md`, `@references/acceptance.md`, plus every operation-specific phase/resource reference reached during execution
 - Existing source/resource update: `@references/change-propagation.md`, `@references/solution-workflow.md`, `@references/state-model.md`, plus the matching resource reference
 - Task activation or a named development phase: `@references/task-workflow.md`, `@references/task-structure.md`, `@references/artifact-rules.md`, `@references/update-rules.md`. As execution reaches each phase, load its matching reference from this map rather than loading all phase files upfront:
   - intake: `@references/phase-intake.md`
@@ -75,7 +77,7 @@ Load only the references required for the current intent:
 - Requirement-level verification: `@references/acceptance.md`
 - Reflection or knowledge reuse: `@references/reflection.md`
 
-Whenever execution reaches one of the 15 operations listed in `@references/extension-hooks.md`, load that reference once for the execution pass in addition to the operation-specific references. Run its four lifecycle points around the existing operation; never substitute Hook status for the operation's original gate. Hook configuration, init, project refresh, commit, continue, status, help, repair, and other meta operations do not run Hooks.
+Whenever execution reaches one of the 15 operations listed in `@references/extension-hooks.md`, load that reference once for the execution pass in addition to the operation-specific references. Run its four lifecycle points around the existing operation; never substitute Hook status for the operation's original gate. Hook configuration, init, project refresh, goal orchestration itself, commit, continue, status, help, repair, and other meta operations do not run Hooks. Supported operations executed inside a goal still run their own Hooks.
 
 Do not load every reference for every request.
 
@@ -101,6 +103,19 @@ source intake
 PRD, design, and API are versioned inputs, not linear phases. They may be optional, required, partial, updated, or stale independently.
 
 The requirement technical solution is conditional. Create `solution.md` only when cross-system, cross-module, shared-contract, data/state, infrastructure, non-functional, or delivery decisions must constrain several tasks. Mark simple local work `not_required` without creating an empty file. Follow `@references/solution-workflow.md`.
+
+### Goal Execution
+
+`specdev goal` is an explicit requirement-level request to deliver every required candidate in the current approved split without intermediate phase confirmations. Follow `@references/goal-workflow.md`.
+
+- Run an all-or-nothing preflight before activating or advancing any task. Every candidate must have current requirement/solution/split context, complete implementation-critical design/API resources, executable verification context, and a safe Git boundary.
+- Persist only the frozen input fingerprint, ordered candidate cursor, current task pointer, per-defect bugfix attempt counts, and stop reason under requirement `status.json.goal`. Do not add a goal entity or lifecycle state.
+- Activate and execute one candidate at a time through `intake -> research -> plan -> todo -> implement -> test <-> bugfix -> review`.
+- Treat the goal request as bounded authority for one atomic commit after each approving task review and one residual requirement commit after passing acceptance. Never push.
+- Stop the entire goal at the first unresolved task, resource, environment, review, or commit blocker. Do not activate a later candidate, commit incomplete work, or discard the failed task's changes.
+- Allow at most two bugfix/retest attempts for the same stable unresolved defect. A third autonomous attempt is forbidden.
+- Resume only on another explicit goal request, revalidate all current inputs, and continue the same task from durable state.
+- After all required tasks complete and commit, run requirement acceptance. Stop on failed/partial/blocked acceptance; do not create unapproved change work automatically.
 
 ### PRD Intake
 
@@ -146,6 +161,7 @@ Interpret phase requests exactly as defined in `@references/task-workflow.md`:
 - Review: require current test evidence and no blocking unresolved defects.
 - Visual task implementation: resolve the exact current design revision and read its structured contract, embedded coverage/traceability, and every applicable conditional token, asset, and baseline artifact directly.
 - Visual task testing/review: render every required baseline combination, preserve expected/actual/diff evidence, and block pass/approval on missing comparison or material unresolved mismatch.
+- Goal execution is the only requirement-level exception to intermediate phase confirmation. It still applies every original phase gate and stops completely at the first unresolved blocker.
 
 `specdev intake` may either activate a selected split candidate or create a standalone task from a new description. Resolve this from explicit input and current context; ask only when genuinely ambiguous.
 
@@ -156,6 +172,7 @@ Treat `specdev commit` as an orthogonal Git operation, not a task phase or requi
 - Recommend it after an approved task review, so each completed feature or bug fix can remain an atomic commit.
 - Recommend it again after requirement acceptance, but commit only residual integration or requirement-level changes that were not already committed per task.
 - Allow the user to request it at any time. If review or current tests are incomplete, identify the commit as an intermediate checkpoint without changing SpecDev completion state.
+- Treat an explicit current `specdev goal` execution as bounded commit intent for each task that reaches an approving review and for the residual requirement-level change after passing acceptance. Stop the goal when a commit boundary is unsafe or a commit fails.
 - Generate the message from the final staged diff using Conventional Commits 1.0.0 and respect repository-specific commit rules.
 - Preserve unrelated staged and unstaged work, never stage the whole worktree as a shortcut, and never push automatically.
 - Use Git history as the commit source of truth. Do not create a duplicate commit artifact or status projection under `.specdev/`.
@@ -197,6 +214,7 @@ Follow `@references/state-model.md` and enforce these invariants:
 13. Persist requirement-solution state only in `status.json.solution`; do not create a duplicate gate or sidecar.
 14. A required solution must be `ready` before splitting, and requirement-task plans may not silently contradict its referenced decisions.
 15. Git history is authoritative for commits; do not duplicate commit records in Markdown, JSON, status projections, or event logs.
+16. Requirement `status.json.goal` is an orchestration cursor without its own state. Requirement/task status and Git history remain authoritative for progress, completion, and commits.
 
 Use the bundled state helper for deterministic initialization, manifest-backed ID allocation, fingerprints, local context updates, and schema checks when the runtime can execute Node.js. The helper supports only the current workspace schema and never migrates older formats. Semantic analysis and artifact drafting remain the agent’s responsibility.
 

@@ -112,6 +112,16 @@ Do not automatically download every linked design asset or attachment. Capture a
 
 Use content hashes for integrity and change detection. Hashes prove equality of captured bytes; they do not prove that the external source is trustworthy or approved.
 
+## Goal Execution Boundary
+
+`specdev goal` extends execution duration across approved requirement tasks; it does not broaden resource, code, external-system, or Git authority.
+
+- Run the complete goal preflight before code changes and stop when a required capability, credential, service, resource, or safe commit boundary is unavailable.
+- Do not install, authenticate, reconfigure, or broaden external access to make goal execution continue.
+- Do not persist credentials, raw authorization failures, or environment secrets in requirement `status.json.goal` or its stop reason.
+- Stop rather than skip when a task or commit boundary becomes unsafe. Never use reset, stash, destructive cleanup, or an incomplete commit to reach a later candidate.
+- Goal-authorized commits never authorize push or bypassing hooks.
+
 ## Safe Revision Finalization
 
 Resource refresh must be append-only until validation succeeds:

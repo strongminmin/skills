@@ -155,6 +155,7 @@ Split approval binds the candidate map to the current solution semantic fingerpr
 
 - An activation request for a uniquely identified candidate may approve the current split revision and that candidate in the same action when all split gates pass. Record the natural-language intent as approval evidence.
 - “拆任务并激活一个” may continue through intake only when splitting yields exactly one eligible candidate or the request already identifies one.
+- `specdev goal` may authorize sequential activation of every required candidate only after the split is already current and approved and the complete all-candidate preflight in `goal-workflow.md` passes. Goal never approves a draft/stale split and activates only one candidate at a time.
 - If several candidates are eligible and none is selected, preserve the completed draft, keep approval pending, ask one selection question, and do not activate any task.
 - Approval never waives an undisclosed blocker. A waiver must be explicit, scoped, and persisted.
 - A later split revision may inherit approval only under the narrow unchanged-candidate rules in `change-propagation.md`.
@@ -168,6 +169,8 @@ Splitting produces candidates, not formal development tasks. Before activation:
 - record the candidate's immutable revision reference/fingerprint in formal task `status.json.origin`; create `source-spec.md` only when the candidate store cannot preserve an immutable revision;
 - preserve the activation-time solution revision/fingerprint in task provenance and copy referenced solution decision IDs into `task.md`;
 - create the formal task status and run/complete intake validation.
+
+Under goal execution, repeat candidate-specific implementation-readiness checks immediately before activation even though the whole-requirement preflight already passed. A newly stale or blocked candidate stops the complete goal.
 
 ## Quality Gate
 

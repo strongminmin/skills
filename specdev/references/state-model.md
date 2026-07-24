@@ -5,7 +5,7 @@
 Persist each fact once:
 
 - root `manifest.json`: workspace identity, schema version, project state, and next-ID counters;
-- requirement/task `status.json`: current lifecycle, solution/split/acceptance or phase projections, blockers, origin references, and next action;
+- requirement/task `status.json`: current lifecycle, solution/split/acceptance/goal cursor or phase projections, blockers, origin references, and next action;
 - resource `manifest.json`: resource revisions, source/semantic hashes, quality gates, and active revision;
 - Markdown artifacts: human-readable requirements, reasoning, decisions, execution, and evidence;
 - raw files: immutable external content actually supplied or acquired.
@@ -71,11 +71,35 @@ Persist split state directly in requirement `status.json`:
 
 Acceptance and reflection remain independent projections because they route distinct workflows and point to human artifacts.
 
+Persist an optional goal execution cursor directly in requirement `status.json` only after `specdev goal` preflight passes:
+
+```json
+{
+  "goal": {
+    "input_fingerprint": "sha256:<hash>",
+    "split_revision": 1,
+    "candidate_order": ["REQ-001-T01"],
+    "current_candidate_id": "REQ-001-T01",
+    "current_task_id": "TASK-001",
+    "bugfix_attempts": [],
+    "started_at": "<timestamp>",
+    "stopped_at": null,
+    "stop_reason": null
+  }
+}
+```
+
+The goal projection is a frozen baseline and resume cursor, not another entity or lifecycle. It has no `state` field. Derive progress from the requirement lifecycle, formal task states/origins, split candidates, and Git history. Do not duplicate task completion or commit status in this projection.
+
+On a stopped goal, preserve the current candidate/task pointers, set `stopped_at`/`stop_reason`, and use the existing requirement blockers and `next_action` for recovery. On normal completion, clear the pointers, set `stopped_at`, and keep `stop_reason=null`. Follow `goal-workflow.md`.
+
 Do not model design or API as sequential requirement phases. Use `blocked` when an actionable user/access/environment decision prevents progress and retry is meaningful. Use `failed` when an acquisition or validation attempt completed unsuccessfully and needs a corrected input or new attempt; keep the detailed reason in the owning source/resource record.
 
 A requirement may become `completed` only when its solution is current (`ready` when required or `not_required` when safely omitted), the approved split fingerprint matches current required inputs, every required formal task has an acceptable terminal review/disposition, no blocking requirement question remains, requirement acceptance has current passing evidence, and no approved cross-layer change is waiting for synchronization. Reflection never gates delivery completion.
 
-Recommend a requirement-level Git commit after completion for residual integration or acceptance changes, but do not add Git state to the requirement lifecycle and do not gate completion on the commit.
+Goal execution does not relax this completion rule. A stopped goal normally leaves the requirement `approved` before task execution or `delivering` after it starts. Failed/partial/blocked acceptance cannot become completed merely because the goal exhausted its task order.
+
+Recommend a requirement-level Git commit after completion for residual integration or acceptance changes; a current explicit goal executes that residual commit under its bounded authority. In either mode, do not add Git state to the requirement lifecycle and do not gate completion on the commit.
 
 ### Task
 
@@ -101,7 +125,7 @@ Task provenance lives in `status.json.origin`; do not create a separate origin s
 
 Task reflection is independent from development phases and does not gate task completion. `superseded` requires an explicit replacement/change decision and never deletes phase history.
 
-Recommend a Git commit after an approving review, but keep it outside the task phase model. A commit created earlier or later does not prove test/review completion and does not update task workflow state.
+Recommend a Git commit after an approving review; a current explicit goal executes it under its bounded authority. Keep commits outside the task phase model. A commit created earlier or later does not prove test/review completion and does not update task workflow state.
 
 ## Git Commit State
 

@@ -40,6 +40,8 @@ The coverage/traceability map connects source atoms, resource sections, and stab
 12. Reflow approved affected tasks to their prior highest meaningful phase.
 13. Mark the requirement acceptance projection stale when delivered behavior or current-version evidence may have changed.
 
+If the requirement has a persisted goal cursor, compare its frozen fingerprint after solution/split/task impact is known. A semantic, boundary, approval, dependency, or implementation-readiness change stops current goal execution and preserves its current candidate/task pointers. A source-only refresh with unchanged delivery semantics may refresh the goal fingerprint after all goal preflight gates still pass. Never let a goal continue against a stale approved split or stale implementation resource.
+
 An upstream update request authorizes acquisition, normalization, and impact analysis, but not active-code mutation, completed-task reopening, or deviation acceptance. After the user explicitly approves the proposed task actions, that approved reflow acts as an explicit execution target and may restore each affected task to its prior highest meaningful phase. The ordinary “one next phase” default does not truncate an approved reflow.
 
 ## Earliest Invalid Phase

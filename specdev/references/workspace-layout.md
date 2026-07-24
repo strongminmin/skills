@@ -72,6 +72,8 @@ Raw source snapshots are append-only. `requirement.md` is the normalized current
 
 Requirement `status.json` owns current lifecycle, gates, resource IDs, the single solution projection, split state/fingerprint/approval, acceptance, blockers, and next action. It does not duplicate resource revision details; resolve those from each resource manifest.
 
+When `specdev goal` preflight passes, the same requirement `status.json` also owns its frozen goal fingerprint, candidate order, current candidate/task cursor, per-defect bugfix attempt counts, and stop reason. Goal creates no `.specdev/goals/` directory, entity, status file, event log, or lifecycle state. Formal task state and Git history remain authoritative for task progress and commits.
+
 Resource artifacts are conditional. Create `tokens.json`, `assets-manifest.json`, `visual-baselines.json`, and `proposal.openapi.yaml` only when usable content exists or the workflow actually requires them. Represent non-applicability in the resource manifest instead of creating empty files.
 
 ## Formal Task Layout

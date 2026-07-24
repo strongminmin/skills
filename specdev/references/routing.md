@@ -10,7 +10,7 @@ Resolve each request into:
 
 ```json
 {
-  "intent": "init | project_refresh | prd_intake | design_intake | api_intake | solution | split | hook_config | task_phase | commit | continue | status | acceptance | reflection | source_update | repair",
+  "intent": "init | project_refresh | prd_intake | design_intake | api_intake | solution | split | hook_config | goal | task_phase | commit | continue | status | acceptance | reflection | source_update | repair",
   "requirement_id": null,
   "task_id": null,
   "target_phase": null,
@@ -37,6 +37,7 @@ This object is an internal reasoning model. Do not require the user to provide i
 | 需求技术方案、整体方案、跨任务架构、`specdev solution` | `solution` |
 | 拆任务、`split-tasks` | `split` |
 | Hook、阶段扩展 Skill、在某阶段调用 Skill、查看或移除 Hook、`specdev hooks` | `hook_config` |
+| 自动跑完当前需求、连续完成全部拆分任务并逐个提交、`specdev goal` | `goal` |
 | intake/research/plan/todo/implement/test/bugfix/review | `task_phase` |
 | 提交、commit、生成 commit message、`specdev commit` | `commit` |
 | 继续、下一步 | `continue` |
@@ -51,6 +52,8 @@ Treat `solution` as a requirement-level intent, never as task phase `plan`. A sp
 Treat `commit` as a project-level Git intent, never as a task phase. Associate it with a task or requirement only when the request, active context, and changed-file boundary agree. Do not invent a task target for a project-level commit.
 
 Treat `hook_config` as project configuration, never as a task phase and never as permission to execute the configured Skill immediately. Follow `extension-hooks.md`; the configuration operation itself does not run Hooks.
+
+Treat `goal` as a requirement-level orchestration intent, never as a task phase or a synonym for `continue`. It requires a current approved split and authorizes sequential activation, execution through review, and bounded per-task/residual commits only as defined in `goal-workflow.md`. It does not approve a split, accept deviations, or authorize push.
 
 ## Hook Configuration Resolution
 
@@ -83,6 +86,8 @@ Use this order:
 
 Never select “the newest” requirement or task merely because it was modified most recently.
 
+For `goal`, resolve exactly one requirement before inspecting candidate tasks. An active task may help identify its parent requirement, but a standalone task cannot become a requirement goal target.
+
 ## Phase Resolution
 
 - A named phase is an explicit target phase.
@@ -91,6 +96,7 @@ Never select “the newest” requirement or task merely because it was modified
 - Feedback naming an existing phase revises that phase.
 - Feedback about requirement behavior without a phase normally targets `intake` and may trigger downstream reflow.
 - A completed `review` or `acceptance` may recommend `commit`, but a generic “继续” does not authorize creating a Git commit. Require explicit commit intent.
+- A current explicit `goal` request is bounded commit intent for each task completed by that goal and the residual requirement change after acceptance. A later `continue` request does not inherit that authority and must not resume a stopped goal.
 
 ## `intake` Ambiguity
 
@@ -112,3 +118,5 @@ Do not ask for confirmation for read-only discovery, artifact normalization, or 
 - accepting a known deviation;
 - discarding or superseding an activated task;
 - staging mixed, partially related, or unrelated changes whose commit boundary cannot be resolved safely.
+
+An explicit `goal` request removes intermediate phase confirmations only after the complete goal preflight passes. Any missing context, exhausted bugfix budget, unsafe commit boundary, failed commit, or other blocker stops the goal and requires another explicit goal request after recovery.

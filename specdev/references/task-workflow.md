@@ -46,6 +46,7 @@ Infer one of the following modes from the request and persisted state:
 - `update-task`: revise an existing phase artifact
 - `repair-task`: reconstruct missing or inconsistent prerequisites without inventing completion evidence
 - `reflow-task`: propagate an upstream revision through affected downstream phases
+- `goal-task`: execute one requirement candidate autonomously through review under the current requirement goal cursor
 
 ## Phase Routing
 
@@ -93,6 +94,15 @@ If the requested phase already has an artifact:
 ### Continue requests
 
 Requests such as "continue", "next", or "keep going" without a named target advance exactly one phase from the persisted task state. A previous explicit target does not remain active after that execution pass.
+
+### Goal execution
+
+`specdev goal` is the only requirement-level mode that proceeds through multiple task phases and multiple approved candidates without intermediate confirmation. Follow `goal-workflow.md`.
+
+- Apply every original phase input/output gate and heal prerequisites in canonical order.
+- Stop the complete goal on the first unresolved blocker; do not advance another candidate.
+- Allow at most two bugfix/retest attempts for one stable unresolved defect.
+- Require another explicit `specdev goal` request to resume. A generic continue request advances only one task phase and carries no autonomous commit authority.
 
 ## Dependency Healing
 
@@ -172,6 +182,8 @@ A formal task becomes completed only after review records an approving conclusio
 
 After task completion, recommend `specdev commit` for the atomic feature or bug fix. Do not make the commit a completion gate, and do not create it without explicit commit intent. Follow `@references/commit-workflow.md` for staging boundaries, Conventional Commit messages, and the post-commit next action.
 
+During a current goal execution, the explicit goal request supplies bounded commit intent. Run the commit workflow after approving review and do not advance the goal cursor until the commit succeeds or proves a safe no-op. A commit blocker stops the entire goal.
+
 ## Failure and Stop Behavior
 
 When a phase cannot complete:
@@ -182,5 +194,7 @@ When a phase cannot complete:
 4. use `waiting_user_confirmation` when a user decision is required
 5. use `blocked` for tool, access, environment, dependency, or execution blockers
 6. stop at the blocked boundary rather than manufacturing downstream artifacts
+
+When the task is running under `specdev goal`, also persist the stopped goal cursor/reason in the parent requirement and do not activate or advance any later candidate.
 
 Artifact writes must succeed before the corresponding status transition is finalized. Only the coordinating agent may finalize task artifacts and state transitions when multiple agents contribute.

@@ -67,3 +67,12 @@ Requirement status may become completed only for `passed` or an explicitly autho
 After the requirement state is durably completed, recommend `specdev commit` for any remaining integration, acceptance, or requirement-level artifact changes. Commit only the residual atomic change; do not repeat task code that was already committed after review. The Git commit is not an acceptance gate and does not delay requirement completion. Follow `@references/commit-workflow.md` when the user explicitly asks to commit, then recommend optional reflection.
 
 Acceptance failure must create requirement defects/change tasks or reopen/reflow affected tasks. Do not hide cross-task failures inside the acceptance report.
+
+During a current `specdev goal` execution:
+
+- run acceptance automatically only after every required candidate resolves to a completed formal task with current approving review evidence and an atomic commit or verified commit no-op;
+- treat the goal request as bounded intent for the residual requirement commit after passing acceptance;
+- stop the complete goal on `failed`, `blocked`, or `partial` acceptance;
+- do not create, approve, or activate a change task automatically after acceptance failure;
+- preserve the acceptance conclusion and require normal impact analysis/user approval before a later explicit goal resume;
+- if the residual commit fails after acceptance passed, preserve the valid completed requirement state and stop with a commit recovery action.

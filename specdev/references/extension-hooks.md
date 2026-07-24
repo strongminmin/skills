@@ -30,7 +30,7 @@ Only these operations expose Hooks in the first version:
 
 The full Hook ID is `<operation>.<lifecycle>`, for example `task.plan.validate`.
 
-Initialization, project refresh, Hook configuration, commit, continue, status, help, repair, and other meta operations do not expose Hooks in this version.
+Initialization, project refresh, Hook configuration, goal orchestration itself, commit, continue, status, help, repair, and other meta operations do not expose Hooks in this version. Supported task/requirement operations executed inside `specdev goal` still expose their normal Hooks.
 
 ## Configuration Contract
 
@@ -105,6 +105,8 @@ After Project Guard, intent, target, and authority are resolved, read and valida
 - If Guard, target resolution, or required authority fails before an owning operation starts, run no Hook.
 
 Each operation actually executed during prerequisite healing uses its own four lifecycle points. For example, split that first refreshes a required solution runs `requirement.solution.*` completely before `requirement.split.*`; a plan request that heals research runs `task.research.*` before `task.plan.*`.
+
+For one explicit goal execution pass, freeze the Hook snapshot once after goal target/preflight authority resolves and reuse it across the supported task phases and acceptance operations reached in that pass. A stopped goal resumed by a later explicit request reads a new snapshot. Goal-authorized commits occur outside Hook execution.
 
 ## Lifecycle Sequence
 

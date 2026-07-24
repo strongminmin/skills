@@ -69,6 +69,7 @@ specdev design <Figma node link>
 specdev api <OpenAPI document or REST API information>
 specdev solution
 specdev split-tasks
+specdev goal
 ```
 
 这些写法是帮助 Skill 判断意图的可选锚点，不是需要在终端执行的 CLI 命令。`specdev` 会在目标项目中使用 `.specdev/` 保存可恢复的工作状态和交付产物。
@@ -93,6 +94,7 @@ specdev split-tasks
 - API 资源支持 REST/OpenAPI 信息；
 - 根据变更复杂度决定是否生成技术方案；
 - 将大型需求拆成候选项，再转成可独立交付的正式任务；
+- 对上下文完整且拆分已批准的需求，连续执行全部任务、逐任务提交并完成需求验收；
 - 通过 `.specdev/` 持久化状态，支持继续、查看进度、验收和复盘。
 
 详细的输入要求、工作流、目录结构、状态语义和故障处理请参阅：

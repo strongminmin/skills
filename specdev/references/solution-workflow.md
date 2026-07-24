@@ -197,6 +197,7 @@ For `not_required`, set `revision=0`, `artifact=null`, record a concise required
 - task `test`: read decisions that define contract, state, failure, security, performance, or verification behavior for the task.
 - task `bugfix`: read it when a defect may reveal a requirement-level design flaw.
 - task `review`: verify the task against its referenced solution decisions.
+- `goal`: require the current solution/not-required assessment and approved split fingerprint before any task runs; stop when a changed decision invalidates the frozen goal baseline.
 - requirement `acceptance`: read the complete current solution and verify cross-task/end-to-end conformance.
 - `reflection`: read decisions and observed deviations to extract reusable engineering knowledge.
 

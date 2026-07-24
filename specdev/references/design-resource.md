@@ -365,6 +365,8 @@ Record two scoped gates under `quality.details.gates`:
 
 A `partial` manual or Figma resource may pass the split gate while blocking implementation. Do not promote the common resource state to `ready` until all required design quality gates pass. Do not let a visual task enter `implement` while its design resource is stale, its implementation gate is blocked, or its required baseline coverage is incomplete unless the user explicitly accepts a scoped visual deviation.
 
+`specdev goal` preflight requires the implementation gate and complete required baseline coverage to pass for every visual candidate before any candidate executes. A scoped implementation blocker on any candidate stops the whole preflight; goal intent is not a visual-deviation waiver.
+
 ## Task Handoff and Visual Verification
 
 Carry exact design references through the task workflow. A frontend candidate and formal task must identify:
