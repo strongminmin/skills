@@ -16,7 +16,7 @@ Create a valid `.specdev` workspace and a durable, evidence-based project contex
 1. Confirm the intended project root.
 2. When Node.js is available, run `node <skill-root>/scripts/state-helper.mjs init <project-root>` to create or validate the three-file base workspace atomically.
 3. If a valid `.specdev/manifest.json` exists, treat initialization as idempotent and do not overwrite user-authored content.
-4. If `.specdev` is partial, report a repair proposal. If it is schema-incompatible, stop and ask the user to remove or archive it before initializing again.
+4. If `.specdev` is partial, report a repair proposal. Route an exact schema-v1 flat-task workspace only through the explicit migration in `workspace-migration.md`; reject every other incompatible schema and ask the user to remove or archive it before initializing again.
 5. Inspect the repository using project-preferred discovery tools.
 6. Replace the generated `PROJECT.md` placeholders with facts supported by files, manifests, or the code graph.
 7. Detect Figma capabilities visible in the active AI runtime and report the result without persisting a capability cache.
@@ -60,7 +60,7 @@ When initialization validation finds a partial or incompatible workspace:
 
 1. inventory missing and invalid files without mutating them;
 2. repair only missing current-schema scaffolding that cannot overwrite user-authored content;
-3. reject incompatible schemas instead of adding compatibility or migration logic;
+3. offer only the explicit schema-v1 flat-task migration when its exact preflight passes; reject every other incompatible schema instead of adding compatibility branches;
 4. ask the user to remove or archive `.specdev/`, then run `specdev init` again;
 5. require explicit approval before deleting, replacing, or archiving any existing workspace content.
 

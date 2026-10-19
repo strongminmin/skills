@@ -30,7 +30,7 @@ SpecDev 不会：
 - 在设计导入流程中修改 Figma 文件；
 - 自动安装、配置或认证 Skill、MCP、Figma 连接器；
 - 在普通工作流中因为评审或验收通过就自动提交，或在任何工作流中自动 push Git；
-- 迁移旧版或不兼容的 `.specdev` Schema。
+- 自动迁移旧版或不兼容的 `.specdev` Schema；唯一例外是用户显式启动、严格校验的 schema-v1 任务目录迁移。
 
 如果只需要一次性、无需状态和证据追踪的小改动，完整需求流程可能显得过重；这类工作可以通过 SpecDev 的 standalone task 进入，也可以选择更轻量的项目工作流。
 
@@ -43,7 +43,7 @@ SpecDev 不会：
 | Resource | 可独立版本化的设计或 API 证据；拥有自己的 Manifest、哈希和质量门禁 |
 | Solution | 可选的需求级技术方案，负责跨任务架构、数据、状态、契约和交付约束 |
 | Candidate | 拆分产生的候选任务，尚未成为正式开发任务 |
-| Formal Task | 经过 `intake` 激活、位于 `.specdev/tasks/` 的正式工程任务 |
+| Formal Task | 经过 `intake` 激活的正式工程任务；需求任务位于父 Requirement，standalone 位于根级 `tasks/` |
 | Phase | 正式任务的开发阶段；每个阶段都有持久化产物和完成门禁 |
 | Goal | Requirement 级连续执行意图；复用现有状态，只保存冻结基线、任务游标和修复次数 |
 | Acceptance | 将多个已完成任务组合起来验证当前完整需求 |
@@ -185,6 +185,7 @@ Commit 是可选 Git 检查点，不是任务阶段或需求完成门禁；只�
 | `specdev split-tasks` | 生成候选任务和覆盖矩阵 |
 | `specdev hooks` | 查看或配置 Skill Hooks |
 | `specdev goal` | 预检并连续完成当前批准拆分中的全部必要任务，逐任务提交并执行需求验收 |
+| `specdev migrate-layout` | 显式将精确 schema-v1 平铺任务工作区迁移到 schema-v2 来源分层布局 |
 | `specdev intake` | 激活候选任务或创建 standalone task |
 | `research / plan / todo / implement / test / bugfix / review` | 执行或修订指定任务阶段 |
 | `specdev continue` | 从持久化状态推进一个阶段 |
@@ -389,10 +390,23 @@ Goal 本身不增加 Hook operation；Goal 内实际执行的 Task Phase 和 Acc
       open-questions.md
       coverage-matrix.md
       task-candidates/
+      tasks/
+        TASK-001-<slug>/
+          task.md
+          research.md
+          plan.md
+          todo.md
+          implementation-log.md
+          test-cases.md
+          test-report.md
+          bug-list.md
+          review-notes.md
+          visual-evidence/
+          status.json
       acceptance/
       changes/
   tasks/
-    TASK-001-<slug>/
+    TASK-007-<slug>/  # standalone
       task.md
       research.md
       plan.md
@@ -410,6 +424,8 @@ Goal 本身不增加 Hook operation；Goal 内实际执行的 Task Phase 和 Acc
 ```
 
 目录按需创建。`.specdev/.local/context.json` 只保存可丢弃的本地选择状态，不参与工作区有效性，也不应进入版本控制。完整结构见 [`workspace-layout.md`](references/workspace-layout.md)。
+
+Task ID 始终是项目级全局身份。目录使用 2–8 个英文小写词组成的短 slug，仅用于浏览；需求来源任务放在父 Requirement 的 `tasks/`，standalone 任务保留在根级 `tasks/`。`specdev status` 从真实 `status.json` 动态按 Requirement 分组，不创建会过期的任务索引。
 
 Goal 不创建 `.specdev/goals/`。它的执行游标位于对应 Requirement 的 `status.json`，Task 状态和 Git 历史仍分别是阶段进度与提交的唯一真相。
 
@@ -440,7 +456,7 @@ SpecDev 使用两种哈希：
 - 原始证据先清理和暂存，验证成功后才成为活动 revision；
 - 获取失败且没有可用内容时，不创建假的资源 revision；
 - `.specdev/` 及关键状态目录不能是把写入重定向到项目外的符号链接；
-- Schema 不兼容时停止并要求归档或移除旧工作区，不自动迁移。
+- 除显式 schema-v1 任务目录迁移外，Schema 不兼容时停止并要求归档或移除旧工作区。
 
 详见 [`security.md`](references/security.md)。
 
@@ -487,6 +503,8 @@ Git commit 不证明测试或评审完成，也不会推进 Task 或 Requirement
 ```text
 node scripts/state-helper.mjs init [project-root]
 node scripts/state-helper.mjs allocate <project-root> <requirement|task|design|api|change|knowledge>
+node scripts/state-helper.mjs resolve-task <project-root> <task-id>
+node scripts/state-helper.mjs migrate-task-layout <project-root> <slug-map-json> [--dry-run]
 node scripts/state-helper.mjs fingerprint <path> [path...]
 node scripts/state-helper.mjs validate <schema> <json-file>
 node scripts/state-helper.mjs set-context <project-root> <requirement-id|-> <task-id|->
@@ -506,6 +524,7 @@ node scripts/state-helper.mjs set-context <project-root> <requirement-id|-> <tas
 - [Requirement Goal](references/goal-workflow.md)
 - [正式任务工作流](references/task-workflow.md)
 - [工作区布局](references/workspace-layout.md)
+- [任务目录迁移](references/workspace-migration.md)
 - [状态模型](references/state-model.md)
 - [跨层变更传播](references/change-propagation.md)
 - [Requirement Acceptance](references/acceptance.md)

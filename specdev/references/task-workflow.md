@@ -1,6 +1,6 @@
 # Formal Task Workflow
 
-This document defines how `specdev` runs formal engineering tasks after project initialization. All activated tasks use the canonical store `.specdev/tasks/<TASK-ID>/`.
+This document defines how `specdev` runs formal engineering tasks after project initialization. Requirement-origin tasks use their parent requirement `tasks/` directory; standalone tasks use root `.specdev/tasks/`.
 
 - A requirement-origin task records its parent requirement, candidate, immutable source reference, and fingerprint in `status.json.origin`.
 - When a requirement solution exists, the task also records its activation-time solution revision/fingerprint and keeps referenced decision IDs in `task.md`.
@@ -28,7 +28,7 @@ intake -> research -> plan -> todo -> implement -> test -> review
 Before running a task phase:
 
 1. Verify that `.specdev/manifest.json` exists and uses a supported schema version.
-2. Resolve a single formal task by explicit task ID or path.
+2. Resolve a single formal task by explicit task ID or path. For an ID, use the bundled resolver across both canonical stores.
 3. If the user omitted the task ID, use a valid selected task from `.specdev/.local/context.json` when it exists and fits the request.
 4. Otherwise infer it only when exactly one active task is unambiguous from the request and workspace.
 5. If multiple tasks could match, stop and ask the user to identify the task. Never select the most recently modified task as a fallback.

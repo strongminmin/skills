@@ -39,7 +39,7 @@ For requirement-origin tasks, `status.json.origin` records the parent requiremen
 ## Process
 
 1. Resolve the task origin and stable identity.
-2. Allocate or resolve the global formal task ID under `.specdev/tasks/`.
+2. Allocate or resolve the global formal task ID, create requirement-origin tasks under the exact parent requirement `tasks/`, and create standalone tasks under root `.specdev/tasks/`.
 3. Capture the objective, user/business value, and task boundary.
 4. Record scope and explicit non-goals.
 5. Extract practical acceptance criteria.

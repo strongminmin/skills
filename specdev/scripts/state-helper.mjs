@@ -8,6 +8,7 @@ import {
   readdirSync,
   readlinkSync,
   renameSync,
+  rmdirSync,
   rmSync,
   writeFileSync,
 } from 'node:fs';
@@ -25,12 +26,21 @@ const USAGE = [
   'Usage:',
   '  state-helper.mjs init [project-root]',
   '  state-helper.mjs allocate <project-root> <requirement|task|design|api|change|knowledge>',
+  '  state-helper.mjs resolve-task <project-root> <task-id>',
+  '  state-helper.mjs migrate-task-layout <project-root> <slug-map-json> [--dry-run]',
   '  state-helper.mjs fingerprint <path> [path...]',
   '  state-helper.mjs validate <project|requirement|task|resource|context|design-contract|visual-baselines|visual-evidence|hooks> <json-file>',
   '  state-helper.mjs set-context <project-root> <requirement-id|-> <task-id|->',
   '',
   'This helper is an internal implementation detail. Users interact with the specdev skill in natural language.',
 ].join('\n');
+
+const TASK_ID_PATTERN = /^TASK-\d{3,}$/;
+const TASK_DIRECTORY_PATTERN = /^(TASK-\d{3,})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const LEGACY_TASK_DIRECTORY_PATTERN = /^(TASK-\d{3,})(?:-[a-z0-9]+(?:-[a-z0-9]+)*)?$/;
+const REQUIREMENT_DIRECTORY_PATTERN = /^(REQ-\d{3,})-/;
+const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const TEXT_REFERENCE_FILE_PATTERN = /\.(?:md|json|ya?ml|txt|sh|dart|toml|xml|csv)$/i;
 
 function fail(message) {
   throw new Error(message);
@@ -62,6 +72,13 @@ function atomicWriteJson(path, value) {
     encoding: 'utf8',
     mode: 0o600,
   });
+  renameSync(temporaryPath, path);
+}
+
+function atomicWriteText(path, value) {
+  mkdirSync(dirname(path), { recursive: true });
+  const temporaryPath = path + '.tmp-' + randomUUID();
+  writeFileSync(temporaryPath, value, { encoding: 'utf8', mode: 0o600 });
   renameSync(temporaryPath, path);
 }
 
@@ -191,6 +208,9 @@ function validateWorkspace(projectRoot) {
     }
   }
   const manifest = readJson(join(workspace, 'manifest.json'));
+  if (manifest.schema_version === 1) {
+    fail('workspace uses legacy schema v1; run the explicit task-layout migration');
+  }
   validateValue(manifest, 'project');
   const contextPath = join(workspace, '.local', 'context.json');
   if (existsSync(contextPath)) validateValue(readJson(contextPath), 'context');
@@ -228,7 +248,7 @@ function initialize(projectRootArgument) {
     mkdirSync(staging, { recursive: true });
 
     const manifest = {
-      schema_version: 1,
+      schema_version: 2,
       entity_type: 'project',
       entity_revision: 1,
       project_id: 'PROJECT-' + randomUUID().replaceAll('-', '').slice(0, 12).toUpperCase(),
@@ -316,6 +336,390 @@ function allocate(projectRoot, kind) {
   }
 }
 
+function assertRealDirectory(path, label) {
+  if (!existsSync(path)) fail(label + ' is missing: ' + path);
+  const stat = lstatSync(path);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) {
+    fail(label + ' must be a real directory: ' + path);
+  }
+}
+
+function assertRegularFile(path, label) {
+  if (!existsSync(path)) fail(label + ' is missing: ' + path);
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.isSymbolicLink()) {
+    fail(label + ' must be a regular file: ' + path);
+  }
+}
+
+function requirementDirectories(workspace) {
+  const requirementsPath = join(workspace, 'requirements');
+  if (!existsSync(requirementsPath)) return new Map();
+  assertRealDirectory(requirementsPath, 'requirements directory');
+  const result = new Map();
+
+  for (const entry of readdirSync(requirementsPath)) {
+    const match = REQUIREMENT_DIRECTORY_PATTERN.exec(entry);
+    if (!match) continue;
+    const fullPath = join(requirementsPath, entry);
+    assertRealDirectory(fullPath, 'requirement directory');
+    if (result.has(match[1])) fail('duplicate requirement directory for ' + match[1]);
+    result.set(match[1], fullPath);
+  }
+  return result;
+}
+
+function currentTaskCandidates(workspace, taskId) {
+  const candidates = [];
+  const standalonePath = join(workspace, 'tasks');
+  if (existsSync(standalonePath)) {
+    assertRealDirectory(standalonePath, 'standalone task directory');
+    for (const entry of readdirSync(standalonePath)) {
+      const match = TASK_DIRECTORY_PATTERN.exec(entry);
+      if (!match) {
+        if (entry === taskId || entry.startsWith(taskId + '-')) {
+          fail('task directory does not follow the schema-v2 naming contract: ' + entry);
+        }
+        continue;
+      }
+      if (match[1] !== taskId) continue;
+      const path = join(standalonePath, entry);
+      assertRealDirectory(path, 'task directory');
+      candidates.push({ path, originKind: 'standalone', requirementId: null });
+    }
+  }
+
+  for (const [requirementId, requirementPath] of requirementDirectories(workspace)) {
+    const tasksPath = join(requirementPath, 'tasks');
+    if (!existsSync(tasksPath)) continue;
+    assertRealDirectory(tasksPath, 'requirement task directory');
+    for (const entry of readdirSync(tasksPath)) {
+      const match = TASK_DIRECTORY_PATTERN.exec(entry);
+      if (!match) {
+        if (entry === taskId || entry.startsWith(taskId + '-')) {
+          fail('task directory does not follow the schema-v2 naming contract: ' + entry);
+        }
+        continue;
+      }
+      if (match[1] !== taskId) continue;
+      const path = join(tasksPath, entry);
+      assertRealDirectory(path, 'task directory');
+      candidates.push({ path, originKind: 'requirement', requirementId });
+    }
+  }
+  return candidates;
+}
+
+function validateResolvedTask(candidate, taskId) {
+  const statusPath = join(candidate.path, 'status.json');
+  assertRegularFile(statusPath, 'task status');
+  const status = readJson(statusPath);
+  validateValue(status, 'task');
+  if (status.task_id !== taskId) {
+    fail('task directory/status identity mismatch for ' + taskId);
+  }
+  if (status.origin?.kind !== candidate.originKind) {
+    fail('task origin does not match its canonical store for ' + taskId);
+  }
+  if (
+    candidate.originKind === 'requirement' &&
+    status.origin.requirement_id !== candidate.requirementId
+  ) {
+    fail('task requirement origin does not match its parent directory for ' + taskId);
+  }
+  return status;
+}
+
+function resolveTaskRecord(workspace, taskId) {
+  if (!TASK_ID_PATTERN.test(taskId)) fail('invalid task ID: ' + String(taskId));
+  const candidates = currentTaskCandidates(workspace, taskId);
+  if (candidates.length === 0) fail('task not found: ' + taskId);
+  if (candidates.length > 1) fail('duplicate task ID across canonical stores: ' + taskId);
+  const candidate = candidates[0];
+  const status = validateResolvedTask(candidate, taskId);
+  return {
+    task_id: taskId,
+    path: candidate.path,
+    origin_kind: candidate.originKind,
+    requirement_id: candidate.requirementId,
+    title: status.title,
+    workflow_state: status.workflow_state,
+  };
+}
+
+function resolveTask(projectRoot, taskId) {
+  const { workspace } = validateWorkspace(projectRoot);
+  process.stdout.write(JSON.stringify(resolveTaskRecord(workspace, taskId), null, 2) + '\n');
+}
+
+function validateLegacyWorkspace(projectRoot) {
+  const workspace = workspacePath(projectRoot);
+  assertRealDirectory(workspace, 'legacy workspace');
+  for (const relativePath of ['.gitignore', 'manifest.json', 'PROJECT.md']) {
+    assertRegularFile(join(workspace, relativePath), 'legacy workspace file');
+  }
+  const manifest = readJson(join(workspace, 'manifest.json'));
+  validateValue(manifest, 'project-v1');
+  const contextPath = join(workspace, '.local', 'context.json');
+  if (existsSync(contextPath)) validateValue(readJson(contextPath), 'context');
+  return { workspace, manifest };
+}
+
+function readTaskSlugMap(path, taskIds) {
+  const value = readJson(resolve(path));
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    fail('task slug map must be a JSON object');
+  }
+  const expected = new Set(taskIds);
+  for (const taskId of Object.keys(value)) {
+    if (!expected.has(taskId)) fail('task slug map contains unknown task: ' + taskId);
+  }
+  for (const taskId of taskIds) {
+    const slug = value[taskId];
+    if (typeof slug !== 'string' || !SLUG_PATTERN.test(slug)) {
+      fail('invalid task slug for ' + taskId + ': ' + String(slug));
+    }
+    const tokenCount = slug.split('-').length;
+    if (slug.length > 64 || tokenCount < 2 || tokenCount > 8) {
+      fail('task slug must contain 2-8 tokens and at most 64 characters: ' + taskId);
+    }
+  }
+  return value;
+}
+
+function collectRegularFiles(root, result = []) {
+  for (const entry of readdirSync(root)) {
+    const path = join(root, entry);
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) fail('workspace migration refuses symlink: ' + path);
+    if (stat.isDirectory()) collectRegularFiles(path, result);
+    else if (stat.isFile()) result.push(path);
+  }
+  return result;
+}
+
+function escapeRegularExpression(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildReferenceRewrites(workspace, migrations) {
+  const rewrites = [];
+  for (const path of collectRegularFiles(workspace)) {
+    if (!TEXT_REFERENCE_FILE_PATTERN.test(path)) continue;
+    const buffer = readFileSync(path);
+    if (buffer.includes(0)) continue;
+    const original = buffer.toString('utf8');
+    if (!Buffer.from(original, 'utf8').equals(buffer)) continue;
+    let updated = original;
+    let replacementCount = 0;
+    for (const migration of migrations) {
+      const pattern = new RegExp(
+        '(?:\\.specdev/tasks/|(?<![A-Za-z0-9_./-])tasks/)' +
+          escapeRegularExpression(migration.taskId) +
+          '(?![0-9])',
+        'g',
+      );
+      updated = updated.replace(pattern, () => {
+        replacementCount += 1;
+        return '.specdev/' + migration.destinationRelative;
+      });
+    }
+    if (updated !== original) rewrites.push({ path, original, updated, replacementCount });
+  }
+  return rewrites;
+}
+
+function translateMovedPath(path, moves) {
+  for (const move of moves) {
+    if (path === move.source) return move.destination;
+    if (path.startsWith(move.source + '/')) {
+      return move.destination + path.slice(move.source.length);
+    }
+  }
+  return path;
+}
+
+function buildTaskLayoutMigration(projectRoot, slugMapPath) {
+  const { workspace, manifest } = validateLegacyWorkspace(projectRoot);
+  const tasksPath = join(workspace, 'tasks');
+  assertRealDirectory(tasksPath, 'legacy task directory');
+  const requirements = requirementDirectories(workspace);
+
+  for (const requirementPath of requirements.values()) {
+    if (existsSync(join(requirementPath, 'tasks'))) {
+      fail('workspace appears partially migrated; requirement task directory already exists');
+    }
+  }
+
+  const taskEntries = [];
+  for (const entry of readdirSync(tasksPath).sort()) {
+    const match = LEGACY_TASK_DIRECTORY_PATTERN.exec(entry);
+    if (!match) {
+      if (entry.startsWith('TASK-')) fail('invalid legacy task directory name: ' + entry);
+      continue;
+    }
+    const path = join(tasksPath, entry);
+    assertRealDirectory(path, 'legacy task directory');
+    const statusPath = join(path, 'status.json');
+    assertRegularFile(statusPath, 'task status');
+    const status = readJson(statusPath);
+    validateValue(status, 'task');
+    if (status.task_id !== match[1]) fail('legacy task directory/status identity mismatch: ' + entry);
+    taskEntries.push({ taskId: match[1], source: path, sourceName: entry, status });
+  }
+  if (taskEntries.length === 0) fail('legacy workspace contains no formal tasks');
+  if (new Set(taskEntries.map((entry) => entry.taskId)).size !== taskEntries.length) {
+    fail('legacy workspace contains duplicate task IDs');
+  }
+
+  const slugMap = readTaskSlugMap(slugMapPath, taskEntries.map((entry) => entry.taskId));
+  const migrations = taskEntries.map((entry) => {
+    const directoryName = entry.taskId + '-' + slugMap[entry.taskId];
+    let destination;
+    let destinationRelative;
+    if (entry.status.origin?.kind === 'standalone') {
+      destination = join(tasksPath, directoryName);
+      destinationRelative = 'tasks/' + directoryName;
+    } else if (entry.status.origin?.kind === 'requirement') {
+      const requirementId = entry.status.origin.requirement_id;
+      const requirementPath = requirements.get(requirementId);
+      if (!requirementPath) fail('missing parent requirement for ' + entry.taskId + ': ' + requirementId);
+      destination = join(requirementPath, 'tasks', directoryName);
+      destinationRelative =
+        'requirements/' + basename(requirementPath) + '/tasks/' + directoryName;
+    } else {
+      fail('unsupported task origin for ' + entry.taskId);
+    }
+    if (destination !== entry.source && existsSync(destination)) {
+      fail('task migration destination already exists: ' + destination);
+    }
+    return { ...entry, destination, destinationRelative };
+  });
+
+  if (new Set(migrations.map((item) => item.destination)).size !== migrations.length) {
+    fail('task migration contains duplicate destinations');
+  }
+  const rewrites = buildReferenceRewrites(workspace, migrations);
+  return { workspace, manifest, migrations, rewrites };
+}
+
+function migrationSummary(plan, result) {
+  const requirementCounts = {};
+  let standaloneCount = 0;
+  for (const migration of plan.migrations) {
+    if (migration.status.origin.kind === 'standalone') standaloneCount += 1;
+    else {
+      const requirementId = migration.status.origin.requirement_id;
+      requirementCounts[requirementId] = (requirementCounts[requirementId] || 0) + 1;
+    }
+  }
+  return {
+    result,
+    from_schema_version: 1,
+    to_schema_version: 2,
+    task_count: plan.migrations.length,
+    standalone_count: standaloneCount,
+    requirement_counts: requirementCounts,
+    rewritten_file_count: plan.rewrites.length,
+    rewritten_reference_count: plan.rewrites.reduce(
+      (total, rewrite) => total + rewrite.replacementCount,
+      0,
+    ),
+    moves: plan.migrations.map((migration) => ({
+      task_id: migration.taskId,
+      from: migration.source,
+      to: migration.destination,
+    })),
+  };
+}
+
+function migrateTaskLayout(projectRoot, slugMapPath, dryRun) {
+  const plan = buildTaskLayoutMigration(projectRoot, slugMapPath);
+  if (dryRun) {
+    process.stdout.write(JSON.stringify(migrationSummary(plan, 'dry_run'), null, 2) + '\n');
+    return;
+  }
+
+  const lockPath = join(plan.workspace, '.manifest.lock');
+  try {
+    mkdirSync(lockPath);
+  } catch {
+    fail('workspace manifest operation is already in progress; retry later');
+  }
+
+  const performedMoves = [];
+  const performedRewrites = [];
+  const createdParents = new Set();
+  const manifestPath = join(plan.workspace, 'manifest.json');
+  const originalManifest = readFileSync(manifestPath, 'utf8');
+  try {
+    for (const migration of plan.migrations) {
+      if (migration.source === migration.destination) continue;
+      const parent = dirname(migration.destination);
+      if (!existsSync(parent)) {
+        mkdirSync(parent, { recursive: true });
+        createdParents.add(parent);
+      }
+      renameSync(migration.source, migration.destination);
+      performedMoves.push({ source: migration.source, destination: migration.destination });
+    }
+
+    for (const rewrite of plan.rewrites) {
+      const currentPath = translateMovedPath(rewrite.path, performedMoves);
+      atomicWriteText(currentPath, rewrite.updated);
+      performedRewrites.push({ path: currentPath, original: rewrite.original });
+    }
+
+    const manifest = JSON.parse(originalManifest);
+    manifest.schema_version = 2;
+    manifest.entity_revision += 1;
+    manifest.updated_at = now();
+    validateValue(manifest, 'project');
+    atomicWriteJson(manifestPath, manifest);
+
+    validateWorkspace(projectRoot);
+    for (const migration of plan.migrations) {
+      resolveTaskRecord(plan.workspace, migration.taskId);
+    }
+  } catch (error) {
+    const rollbackErrors = [];
+    for (const rewrite of performedRewrites.reverse()) {
+      try {
+        if (existsSync(rewrite.path)) atomicWriteText(rewrite.path, rewrite.original);
+      } catch (rollbackFailure) {
+        rollbackErrors.push(rollbackFailure.message);
+      }
+    }
+    for (const move of performedMoves.reverse()) {
+      try {
+        if (existsSync(move.destination)) renameSync(move.destination, move.source);
+      } catch (rollbackFailure) {
+        rollbackErrors.push(rollbackFailure.message);
+      }
+    }
+    try {
+      atomicWriteText(manifestPath, originalManifest);
+    } catch (rollbackFailure) {
+      rollbackErrors.push(rollbackFailure.message);
+    }
+    for (const parent of [...createdParents].sort((a, b) => b.length - a.length)) {
+      try {
+        if (existsSync(parent) && readdirSync(parent).length === 0) rmdirSync(parent);
+      } catch (rollbackFailure) {
+        rollbackErrors.push(rollbackFailure.message);
+      }
+    }
+    if (rollbackErrors.length > 0) {
+      fail('task layout migration failed and rollback was incomplete: ' + rollbackErrors.join('; '));
+    }
+    fail('task layout migration failed and was rolled back: ' + error.message);
+  } finally {
+    rmSync(lockPath, { recursive: true, force: true });
+  }
+
+  process.stdout.write(JSON.stringify(migrationSummary(plan, 'migrated'), null, 2) + '\n');
+}
+
 function updateFingerprint(hash, absolutePath, logicalPath) {
   const stat = lstatSync(absolutePath);
   if (stat.isSymbolicLink()) {
@@ -390,6 +794,11 @@ function main() {
 
   if (command === 'init') return initialize(args[0]);
   if (command === 'allocate') return allocate(args[0], args[1]);
+  if (command === 'resolve-task') return resolveTask(args[0], args[1]);
+  if (command === 'migrate-task-layout') {
+    if (args[2] && args[2] !== '--dry-run') fail('unsupported migration option: ' + args[2]);
+    return migrateTaskLayout(args[0], args[1], args[2] === '--dry-run');
+  }
   if (command === 'fingerprint') return fingerprint(args);
   if (command === 'validate') return validateFile(args[0], args[1]);
   if (command === 'set-context') return setContext(args[0], args[1], args[2]);

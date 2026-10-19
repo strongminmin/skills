@@ -10,7 +10,7 @@ Resolve each request into:
 
 ```json
 {
-  "intent": "init | project_refresh | prd_intake | design_intake | api_intake | solution | split | hook_config | goal | task_phase | commit | continue | status | acceptance | reflection | source_update | repair",
+  "intent": "init | project_refresh | workspace_migration | prd_intake | design_intake | api_intake | solution | split | hook_config | goal | task_phase | commit | continue | status | acceptance | reflection | source_update | repair",
   "requirement_id": null,
   "task_id": null,
   "target_phase": null,
@@ -30,6 +30,7 @@ This object is an internal reasoning model. Do not require the user to provide i
 | User signal | Intent |
 | --- | --- |
 | 初始化、`specdev init` | `init` |
+| 迁移任务目录、`specdev migrate-layout` | `workspace_migration` |
 | 刷新项目介绍、更新架构 | `project_refresh` |
 | PRD、需求内容、需求附件或本地文件 | `prd_intake` or `source_update` |
 | Figma、视觉稿、设计稿、Design Token | `design_intake` or `source_update` |
@@ -86,6 +87,8 @@ Use this order:
 
 Never select “the newest” requirement or task merely because it was modified most recently.
 
+Resolve a formal Task ID through the bundled helper so both canonical stores are searched. Require exactly one result and verify that the containing store agrees with `status.json.origin`; never infer origin from a stale path string.
+
 For `goal`, resolve exactly one requirement before inspecting candidate tasks. An active task may help identify its parent requirement, but a standalone task cannot become a requirement goal target.
 
 ## Phase Resolution
@@ -120,3 +123,7 @@ Do not ask for confirmation for read-only discovery, artifact normalization, or 
 - staging mixed, partially related, or unrelated changes whose commit boundary cannot be resolved safely.
 
 An explicit `goal` request removes intermediate phase confirmations only after the complete goal preflight passes. Any missing context, exhausted bugfix budget, unsafe commit boundary, failed commit, or other blocker stops the goal and requires another explicit goal request after recovery.
+
+## Status Presentation
+
+At project scope, group task status dynamically by parent Requirement and put standalone tasks last. The default view includes per-group counts and nonterminal/blocked tasks; list every Task ID, title, state, and canonical path only when the user explicitly requests all tasks. Read authoritative task status files at response time and never persist a generated task index.

@@ -24,7 +24,7 @@ Project state only represents workspace validity:
 initialized | needs_repair
 ```
 
-`manifest.json.next_ids` owns monotonic counters for requirements, tasks, resources, changes, and knowledge. Allocate through the helper and never maintain a separate index.
+`manifest.json.next_ids` owns monotonic counters for requirements, tasks, resources, changes, and knowledge. Allocate through the helper and never maintain a separate index. Project manifest schema v2 identifies the origin-scoped task layout; requirement, task, resource, and local-context schemas keep their own independent versions.
 
 ### Requirement
 
@@ -171,7 +171,7 @@ If a write fails, preserve valid prior state, report the partial result, and do 
 
 ## Schema Compatibility
 
-Support only the schema shipped with the current development version of SpecDev. Do not detect, read, transform, or preserve compatibility branches for older workspace layouts. If validation fails because the schema is incompatible, stop and ask the user to remove or archive `.specdev/` and run initialization again. Never reinterpret incompatible files as current state.
+Support only the schema shipped with the current development version of SpecDev, plus the single explicit schema-v1 flat-task to schema-v2 origin-scoped migration defined in `workspace-migration.md`. Do not auto-run it or preserve a dual-layout compatibility branch. For every other incompatible schema, stop and ask the user to remove or archive `.specdev/` and run initialization again. Never reinterpret incompatible files as current state.
 
 ## Internal State Helper
 
@@ -180,6 +180,8 @@ Use `scripts/state-helper.mjs` for deterministic mechanics when Node.js is avail
 ```text
 init [project-root]
 allocate <project-root> <requirement|task|design|api|change|knowledge>
+resolve-task <project-root> <task-id>
+migrate-task-layout <project-root> <slug-map-json> [--dry-run]
 fingerprint <path> [path...]
 validate <schema> <json-file>
 set-context <project-root> <requirement-id|-> <task-id|->

@@ -1,11 +1,14 @@
 # Formal Task Structure
 
-Every activated formal task uses `.specdev/tasks/<TASK-ID>/`, regardless of whether it originated from a requirement candidate or a standalone request.
+Every activated formal task uses the canonical store selected by its origin.
 
 ## Canonical Layout
 
 ```text
-<PROJECT>/.specdev/tasks/<TASK-ID>/
+Requirement: <PROJECT>/.specdev/requirements/<REQ-ID>/tasks/<TASK-ID>-<slug>/
+Standalone:  <PROJECT>/.specdev/tasks/<TASK-ID>-<slug>/
+
+<TASK-DIR>/
   [source-spec.md]
   task.md
   research.md
@@ -63,6 +66,8 @@ Optional files do not replace required phase artifacts or completion evidence.
 ## Identity and Provenance
 
 Task IDs are project-global, stable, and never reused. Candidate IDs remain requirement-local, while activation allocates a new global task ID.
+
+The task directory slug is lowercase ASCII kebab-case with 2-8 tokens and at most 64 characters. It improves browsing but is not identity. Resolve a Task ID across both stores, require exactly one match, and verify that the store agrees with `status.json.origin`.
 
 `status.json.origin` records:
 

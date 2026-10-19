@@ -19,7 +19,7 @@ Initialization creates only the durable project minimum:
 - `.gitignore`: excludes runtime-local state, atomic-write files, and allocation locks.
 - `hooks.json`: optional project-level Skill Hook configuration. Create it only when the first binding is configured; delete it when the last binding is removed. It is not part of initialization validity.
 
-Create `requirements/`, `tasks/`, and `knowledge/` only when the matching workflow first needs them. Empty feature directories are not part of workspace validity.
+Create `requirements/`, root `tasks/`, requirement `tasks/`, and `knowledge/` only when the matching workflow first needs them. Root `tasks/` is reserved for standalone tasks. Empty feature directories are not part of workspace validity.
 
 Runtime-only selection state may be stored at `.specdev/.local/context.json`. It is disposable, excluded from version control, and never required for workspace validation. Recreate it on demand or ask the user when target selection remains ambiguous.
 
@@ -78,10 +78,13 @@ Resource artifacts are conditional. Create `tokens.json`, `assets-manifest.json`
 
 ## Formal Task Layout
 
-All activated tasks use one canonical store:
+Requirement-origin and standalone tasks have separate canonical stores:
 
 ```text
-.specdev/tasks/TASK-001-<slug>/
+Requirement: .specdev/requirements/REQ-001-<slug>/tasks/TASK-001-<slug>/
+Standalone:  .specdev/tasks/TASK-007-<slug>/
+
+<TASK-DIR>/
   [source-spec.md]
   task.md
   research.md
@@ -101,6 +104,8 @@ All activated tasks use one canonical store:
 ```
 
 - `status.json.origin` owns task provenance and parent/candidate linkage; do not create `origin.json`.
+- The containing store must agree with `status.json.origin`: `requirement` under its exact parent requirement, `standalone` under root `tasks/`.
+- Resolve tasks by global Task ID across both stores and require exactly one matching directory.
 - Create immutable `source-spec.md` only for a requirement-origin task whose approved candidate cannot be addressed through an immutable revision reference. A standalone task uses `task.md` and its revision history only.
 - Requirement task candidates remain under their requirement until activated. A candidate and a formal task must never become two writable copies of the same current state.
 
@@ -117,10 +122,10 @@ Each knowledge entry keeps `candidate | accepted | deprecated` in frontmatter. P
 ## Naming
 
 - Requirement: `REQ-<global-sequence>-<slug>`
-- Formal task: `TASK-<global-sequence>-<slug>`
+- Formal task: `TASK-<global-sequence>-<slug>`, where the lowercase ASCII slug has 2-8 kebab-case tokens and at most 64 characters
 - Requirement candidate: `<REQ-ID>-T<local-sequence>`
 - Design resource: `DESIGN-<sequence>`
 - API resource: `API-<sequence>`
 - Change record: `CHANGE-<sequence>.md`
 
-IDs are stable and never reused. Slugs may be repaired for readability without changing the stable ID portion.
+IDs are stable and never reused. Slugs are display metadata, default to write-once, and may be repaired explicitly for readability without changing the stable ID portion.

@@ -20,6 +20,7 @@ specdev solution
 specdev split-tasks
 specdev hooks
 specdev goal
+specdev migrate-layout
 specdev intake | research | plan | todo | implement | test | bugfix | review
 specdev commit
 specdev continue | status | acceptance | reflection
@@ -34,7 +35,7 @@ Before every operation except initialization/help/status diagnostics:
 1. Search upward from the current directory for `.specdev/manifest.json`.
 2. Validate that the manifest is initialized and schema-compatible.
 3. If missing, stop the requested operation and tell the user to run or ask for `specdev init` first.
-4. If partially initialized, route to repair guidance. If its schema is incompatible, stop and ask the user to recreate the development workspace instead of transforming it.
+4. If partially initialized, route to repair guidance. An exact schema-v1 flat-task workspace may run the explicit v1-to-v2 task-layout migration in `@references/workspace-migration.md`; reject every other incompatible schema instead of transforming it.
 
 Follow `@references/project-init.md` for initialization and capability detection. Initialization must succeed even when optional Figma capabilities are unavailable.
 
@@ -56,6 +57,7 @@ Resolve the target in this order:
 Load only the references required for the current intent:
 
 - Project initialization or refresh: `@references/project-init.md`, `@references/workspace-layout.md`, `@references/state-model.md`
+- Explicit v1 task-layout migration: `@references/workspace-migration.md`, `@references/workspace-layout.md`, `@references/state-model.md`, `@references/security.md`
 - PRD/manual requirement intake: `@references/prd-workflow.md`, `@references/resource-model.md`, `@references/security.md`
 - Design/Figma resource: `@references/design-resource.md`, `@references/resource-model.md`, `@references/security.md`
 - API resource: `@references/api-resource.md`, `@references/resource-model.md`, `@references/security.md`
@@ -215,8 +217,9 @@ Follow `@references/state-model.md` and enforce these invariants:
 14. A required solution must be `ready` before splitting, and requirement-task plans may not silently contradict its referenced decisions.
 15. Git history is authoritative for commits; do not duplicate commit records in Markdown, JSON, status projections, or event logs.
 16. Requirement `status.json.goal` is an orchestration cursor without its own state. Requirement/task status and Git history remain authoritative for progress, completion, and commits.
+17. Requirement-origin tasks live under their parent requirement `tasks/` directory; standalone tasks live under root `.specdev/tasks/`. Resolve either store by stable Task ID and verify its path against `status.json.origin`.
 
-Use the bundled state helper for deterministic initialization, manifest-backed ID allocation, fingerprints, local context updates, and schema checks when the runtime can execute Node.js. The helper supports only the current workspace schema and never migrates older formats. Semantic analysis and artifact drafting remain the agent’s responsibility.
+Use the bundled state helper for deterministic initialization, manifest-backed ID allocation, Task ID resolution, the single explicit v1-to-v2 task-layout migration, fingerprints, local context updates, and schema checks when the runtime can execute Node.js. Outside that narrow migration, the helper supports only the current workspace schema and never transforms older formats. Semantic analysis and artifact drafting remain the agent’s responsibility.
 
 ## Completion Reporting
 
