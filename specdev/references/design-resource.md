@@ -80,7 +80,9 @@ Capability detection must be based on the MCP tools actually exposed to the curr
 
 ### Capture Plan and Complementary Acquisition
 
-Build a capture plan before reading content. The plan must name:
+Build a capture plan before reading content. Apply `SKILL.md` Proportionate Verification when selecting required coverage: record why each required dimension/combination matters to this scope. Select representative combinations rather than automatically multiplying every theme, state, and viewport. Design observations, including accessibility observations, are not automatically implementation or test requirements. Use `optional` for relevant but non-required exploration and `not_applicable` only for dimensions that do not apply, with a scope-based reason.
+
+The plan must name:
 
 - required screens/frames and exact provider roots;
 - target platforms and viewports;
@@ -383,7 +385,7 @@ For visual implementation tasks:
 1. Block implementation when required design coverage is missing or stale.
 2. Map implementation components and states to stable design IDs.
 3. Use captured tokens, assets, copy, geometry, and constraints; do not approximate an available source value from a screenshot.
-4. Render every required baseline combination at its exact viewport/theme/state.
+4. Obtain current renders for every required baseline combination at its exact viewport/theme/state; reuse sufficient evidence under `phase-test.md` when its validity conditions hold.
 5. Save actual screenshots and available structural, pixel, or perceptual diffs under the formal task's `visual-evidence/` directory.
 6. Record each material mismatch as a defect linked to expected/actual evidence and the affected design ID.
 7. Treat unavailable visual comparison as `blocked` or `partial`, not `passed`.

@@ -70,6 +70,8 @@ The projection is optional until a goal preflight passes. Updating it does not i
 
 Before activating or advancing any task, validate every required candidate. Preflight is all-or-nothing: if one candidate is not ready for autonomous completion, execute none.
 
+Apply `SKILL.md` Proportionate Verification to the selected scope and `phase-test.md` to evidence reuse. Preflight checks readiness for that scope; it does not add generic test dimensions. Existing approved requirements still apply until explicitly revised through the normal workflow.
+
 Require:
 
 1. Project Guard and unambiguous requirement resolution pass.

@@ -1,6 +1,6 @@
 ---
 name: specdev
-description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from manually supplied content, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into self-contained tasks, runs intake/research/plan/todo/implement/test/bugfix/review with durable artifacts and state transitions, autonomously delivers every approved requirement task through goal execution, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, run all approved requirement tasks to completion, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
+description: Project-local spec-driven software delivery workflow that initializes a .specdev workspace, ingests PRDs from manually supplied content, captures implementation-ready design and API resources, creates requirement-level technical solutions when cross-task engineering decisions are needed, splits requirements into tasks, runs intake/research/plan/todo/implement/test/bugfix/review with artifacts and state transitions, autonomously delivers every approved requirement task through goal execution, propagates upstream changes, performs requirement-level acceptance, creates atomic Git commits with Conventional Commit messages, and records reusable reflections. Use when users mention specdev, want to initialize or continue a structured development workflow, provide PRD/design/API material, ask for a requirement technical solution or task decomposition, run all approved requirement tasks to completion, name a dev-spec phase, commit a completed feature or bug fix, or resume an existing .specdev requirement or task.
 ---
 
 # SpecDev
@@ -83,6 +83,20 @@ Whenever execution reaches one of the 15 operations listed in `@references/exten
 
 Do not load every reference for every request.
 
+## Proportionate Verification
+
+Apply these rules when selecting design coverage, planning, testing, reviewing, accepting, and integrating Hook contributions:
+
+- Derive required checks from explicit acceptance criteria, applicable project rules, affected behavior/dependencies, known regressions, or a concrete risk with serious consequences. A generic quality checklist is not sufficient justification.
+- Do not add dedicated dark-mode, screen-reader, extreme font-size, orientation, uncommon device/OS, or multi-factor combination testing by default. Add the relevant scope when the requirement, change, known defect, or concrete risk calls for it. A theme change needs affected-theme coverage; a screen-reader defect needs screen-reader verification.
+- Select representative combinations and the lowest-cost verification method that can establish the behavior. Do not automatically require every test layer, device, or cross-product of dimensions. Preserve applicable project requirements and inexpensive relevant existing tests.
+- Keep the main acceptance path, affected regressions, critical failure/recovery behavior, and relevant payment, data-loss, or permission risks covered. Small user counts alone do not justify dropping high-consequence checks.
+- Record required scope, its rationale, and significant exclusions in the existing capture plan or task `plan.md`; carry that scope into tests and acceptance. Record optional exploration separately. Out-of-scope checks are not passes and do not by themselves make required coverage partial. Missing required evidence still blocks or limits completion; discovered serious defects remain actionable regardless of how they were found.
+- Reuse current, sufficient execution evidence under `phase-test.md` instead of repeating work at each phase. Review and acceptance still evaluate that evidence against their own criteria.
+- Scale artifact detail to the task using `artifact-rules.md`. Do not invent cases or work merely to populate template headings.
+
+These defaults apply to future scope selection. They do not silently waive existing approved criteria, baseline combinations, project rules, or unresolved defects. Revise affected task/resource scope through the normal change workflow, preserving history; never relabel an earlier unexecuted check as passed. New evidence may justify expanding scope, with its reason recorded.
+
 ## Requirement Flow
 
 Use this requirement-level flow:
@@ -162,7 +176,7 @@ Interpret phase requests exactly as defined in `@references/task-workflow.md`:
 - Test failure: enter bugfix and require retest before closure.
 - Review: require current test evidence and no blocking unresolved defects.
 - Visual task implementation: resolve the exact current design revision and read its structured contract, embedded coverage/traceability, and every applicable conditional token, asset, and baseline artifact directly.
-- Visual task testing/review: render every required baseline combination, preserve expected/actual/diff evidence, and block pass/approval on missing comparison or material unresolved mismatch.
+- Visual task testing/review: obtain or reuse current evidence for every justified required baseline combination, preserve expected/actual/diff evidence, and block pass/approval on missing comparison or material unresolved mismatch.
 - Goal execution is the only requirement-level exception to intermediate phase confirmation. It still applies every original phase gate and stops completely at the first unresolved blocker.
 
 `specdev intake` may either activate a selected split candidate or create a standalone task from a new description. Resolve this from explicit input and current context; ask only when genuinely ambiguous.

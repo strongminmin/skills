@@ -4,7 +4,7 @@
 
 Skill Hooks let a project add installed specialist Skills to selected SpecDev operations without replacing SpecDev's workflow, gates, artifacts, or state ownership.
 
-The coordinating Agent remains responsible for target resolution, permission checks, candidate integration, quality gates, durable writes, and state transitions. A Hook result is advisory until the coordinator accepts it into the owning operation.
+The coordinating Agent remains responsible for target resolution, permission checks, candidate integration, quality gates, durable writes, and state transitions. A Hook result is advisory until the coordinator accepts it into the owning operation. Apply `SKILL.md` Proportionate Verification to proposed tests and quality checks: generic best practices cannot independently expand required scope or become blockers. Require a task requirement, project rule, affected behavior, known regression, or concrete serious-risk basis; verified defects still follow the original severity and completion gates.
 
 ## Supported Operations
 

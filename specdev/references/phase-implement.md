@@ -54,10 +54,10 @@ Conditionally required:
 10. For visual tasks, resolve the exact current design revision and implement against structured values and stable design IDs, not `summary.md` alone.
 11. Use captured tokens, fonts, copy, components, variants, overrides, and assets. Do not approximate an available source value from a preview image.
 12. Implement every required state, interaction, theme, and responsive viewport in the baseline matrix.
-13. Render the required baseline combinations at their exact viewport/theme/state and save actual screenshots plus available structural, pixel, or perceptual diffs under `visual-evidence/`.
+13. Obtain current renders for the required baseline combinations at their exact viewport/theme/state and save actual screenshots plus available structural, pixel, or perceptual diffs under `visual-evidence/`. Reuse sufficient existing evidence when the validity conditions in `phase-test.md` hold.
 14. Record mismatches, unavailable comparisons, and accepted deviations. A material unresolved mismatch is an implementation blocker, not a cosmetic follow-up.
 
-Implementation self-checks support the task but do not replace the formal test phase.
+Implementation self-checks follow the planned scope. Their current execution evidence may be reused by the formal test phase under `phase-test.md`; test must still assess coverage and record its own conclusion. Do not repeat a build, test, or capture merely because a phase changed.
 
 ## Completion Criteria
 

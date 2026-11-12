@@ -32,7 +32,7 @@ Required:
 4. Record ordering and dependencies.
 5. Map acceptance criteria and verification expectations to work items.
 6. Include implementation, migration, telemetry, documentation, and cleanup work when required by the plan.
-7. For visual tasks, include separate traceable work for layout/geometry, typography/copy, tokens/effects, components/variants, assets, required states/interactions, responsive behavior, and visual-baseline verification as applicable.
+7. For visual tasks, include work for the design dimensions and verification actually required by the plan. Group closely related small edits; do not create a separate item for every visual dimension when it adds no independently useful work or verification.
 8. Link visual work items to stable design IDs and required baseline IDs instead of only naming screenshots or code files.
 9. Assign an initial status to every item.
 10. Check that completing the set would implement the full current plan.

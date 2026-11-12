@@ -120,7 +120,7 @@ When repairing an inconsistent task, preserve valid evidence and report uncertai
 
 For a task that references a visual implementation contract:
 
-1. Resolve the exact current design resource/revision and required screen/state/theme/viewport/baseline IDs before `plan`, `implement`, `test`, or `review`.
+1. Resolve the exact current design resource/revision and required screen/state/theme/viewport/baseline IDs before `plan`, `implement`, `test`, or `review`. Select scope under `SKILL.md` Proportionate Verification; do not infer a full cross-product matrix from the dimensions listed here.
 2. Allow research and safe planning with disclosed partial design evidence, but block `implement` when the design implementation gate is not `pass`, required coverage is incomplete, or the referenced revision is stale.
 3. Require `implement` to read the structured design contract and baselines directly rather than depending only on task/plan prose.
 4. Require `test` and `review` to use current expected/actual/diff evidence for every required baseline combination.

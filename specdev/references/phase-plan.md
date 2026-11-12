@@ -34,9 +34,9 @@ Required:
 6. Identify impacted modules and compatibility concerns.
 7. Define fallback, migration, rollout, or recovery behavior when relevant.
 8. Map the solution to acceptance criteria.
-9. For visual tasks, map stable design screen/region/component/state IDs to implementation modules and describe layout, responsive, typography, token, asset, interaction, motion, and accessibility handling.
+9. For visual tasks, map stable design screen/region/component/state IDs to implementation modules and describe only the applicable layout, responsive, typography, token, asset, interaction, motion, and accessibility handling within the selected scope.
 10. For visual tasks, define the exact baseline viewports/themes/states to render and how structural, pixel, or perceptual differences will be evaluated.
-11. Define self-verification and formal testing focus.
+11. Define self-verification and formal testing focus using `SKILL.md` Proportionate Verification. Record the required checks and rationale, representative environments/combinations, reusable evidence, and significant exclusions with reasons in the existing Verification Strategy / Testing Focus sections. Keep optional exploration separate; do not add cases solely to fill a checklist.
 12. Record material revisions without erasing the previous rationale.
 
 The plan should describe engineering intent and contracts. It should not degrade into a filename-only todo list.

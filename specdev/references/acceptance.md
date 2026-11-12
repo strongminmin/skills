@@ -29,7 +29,7 @@ acceptance/
 
 ## Acceptance Cases
 
-Cover:
+Select applicable cases using `SKILL.md` Proportionate Verification and the current requirement scope. The following are candidate areas, not a mandatory checklist for every requirement:
 
 - end-to-end user/business flows;
 - conformance to current requirement-solution architecture, decision IDs, ownership, data/state, and delivery constraints;
@@ -51,6 +51,8 @@ executed | manual | simulated | blocked
 ```
 
 Do not present simulated reasoning as equivalent to executed evidence. Record environment, commands/actions, cases, results, defects, limitations, and relevant task/change IDs.
+
+Reuse functional and visual task evidence when it satisfies `phase-test.md` Evidence Reuse and applies to the current integrated version. Execute only uncovered cross-task contracts, shared state, end-to-end behavior, and material risks; do not repeat complete task suites solely to enter acceptance. Record reused evidence and remaining gaps in the acceptance report.
 
 For visual acceptance, reference the task-level expected/actual/diff manifests rather than duplicating screenshots as a second source of truth. Run additional requirement-level captures only for cross-task or end-to-end combinations not covered by individual task baselines.
 

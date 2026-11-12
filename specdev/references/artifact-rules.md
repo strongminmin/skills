@@ -36,7 +36,13 @@ For requirement-origin tasks:
 
 For standalone tasks, `status.json.origin.kind` is `standalone` and `task.md` is the current authoritative intake artifact. Do not create `origin.json` or `source-spec.md`.
 
-## Required Minimum Sections
+## Section Applicability
+
+Keep required artifact files and their state contracts. Scale their contents to the task: retain the scope, decisions, acceptance/verification mapping, evidence, conclusion, and meaningful revision history needed to resume work. For small local changes, use short bullets, omit unrelated headings or explain non-applicability in one line, and reference current upstream material instead of copying it. An empty defect set may be recorded as “No defects found in the executed scope” in `bug-list.md` without empty severity/root-cause tables.
+
+The section lists below identify information to cover when applicable, not a quota of analysis or tests. Do not invent edge/failure cases, alternatives, migrations, or visual work to fill headings. Preserve unknowns that materially affect implementation or verification.
+
+## Artifact Sections
 
 ### `task.md`
 

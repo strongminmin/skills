@@ -35,17 +35,17 @@ Conditionally required for visual tasks:
 
 ## Process
 
-1. Derive test scope from acceptance criteria, plan, referenced requirement-solution decisions, implementation changes, and known risks.
+1. Derive test scope from acceptance criteria, plan, referenced requirement-solution decisions, implementation changes, and known risks using `SKILL.md` Proportionate Verification. Inherit the justified required scope and significant exclusions; add scope only with a recorded requirement or risk basis. Keep optional exploration distinct from completion requirements.
 2. Map cases to acceptance criteria and affected behavior.
 3. Cover happy paths, edge cases, failures, permissions, state transitions, and regression risk as applicable.
-4. Execute available tests and record the exact environment/version tested.
+4. Execute the selected checks lacking valid evidence, reuse sufficient current results under Evidence Reuse below, and record the exact environment/version tested.
 5. Label checks as executed, manual, simulated, or not run.
 6. Record outcomes and evidence for each executed case.
 7. Create stable defect records for failures.
 8. During retest, rerun the failed case and relevant regression scope.
-9. For visual tasks, render every required screen/state/theme/viewport at the exact baseline dimensions and environment.
+9. For visual tasks, obtain or reuse current renders for every required screen/state/theme/viewport at the exact baseline dimensions and environment. Do not expand this matrix merely because additional themes or devices exist.
 10. Compare expected and actual evidence using available structural, pixel, or perceptual methods. Record tool, settings, measured differences, and limitations; do not invent a universal tolerance.
-11. Inspect layout, geometry, typography, copy, tokens/effects, component variants, assets, responsive behavior, interactions, motion, and accessibility observations covered by the design contract.
+11. Inspect layout, geometry, typography, copy, tokens/effects, component variants, assets, responsive behavior, interactions, motion, and accessibility behavior required by the selected design/test scope; observations alone do not mandate dedicated testing.
 12. Create a defect for each material mismatch, linking the design ID, expected baseline, actual screenshot, diff evidence, and affected task scope.
 13. Treat an unavailable required render/comparison as `blocked` or `partial`, never `passed`. An accepted visual deviation must be explicit, scoped, and recorded against the corresponding baseline/design ID.
 14. Determine one current conclusion:
@@ -54,7 +54,15 @@ Conditionally required for visual tasks:
    - `blocked`
    - `partial`
 
-Do not report simulated reasoning as an executed pass. Do not reuse an earlier passing result after affected implementation or test scope changed.
+Do not report simulated reasoning as an executed pass. Do not reuse an earlier passing result for behavior whose implementation or required verification changed.
+
+## Evidence Reuse
+
+Before reusing implementation self-checks or prior task evidence, verify that it covers the same acceptance behavior and that implementation, relevant dependencies/configuration, design baseline, environment, and test inputs still match. Evidence must identify the actual execution and results; inspect it rather than trusting a prior phase's passing label. Record the evidence reference and why it remains valid in `test-report.md`.
+
+Rerun failed cases after their fixes, changed or newly required behavior, and affected regressions. Preserve evidence for demonstrably unaffected scope; never reuse a pre-fix pass to close a defect. When validity is uncertain, run the affected check. A phase transition alone does not invalidate evidence or require a fresh build/capture.
+
+Significant exclusions remain visible as not covered, never passed. Optional checks not executed do not make complete required coverage `partial`; missing required checks still do. Record discovered defects with their real severity and affected scope, including defects found during optional exploration. Do not demote an acceptance failure or serious defect to optional to obtain a pass.
 
 ## Completion Criteria
 

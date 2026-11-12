@@ -37,6 +37,8 @@ Review may begin only when:
 - no active reflow remains incomplete
 - visual tasks have a current passing visual comparison for every required baseline, with no unresolved material mismatch or unaccepted visual deviation
 
+Verify coverage against the scope selected under `SKILL.md` Proportionate Verification. Reuse valid evidence under `phase-test.md`; review does not automatically rerun tests or introduce new checklist dimensions. A new concrete defect or risk may require additional verification, with its basis recorded.
+
 If a gate fails, do not manufacture review approval. Return to the earliest phase needed to restore the gate.
 
 ## Outputs
