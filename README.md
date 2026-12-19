@@ -1,8 +1,8 @@
 # Skills
 
-这是一个面向 Claude 插件市场的 Skills 仓库，用于集中分发可复用的 AI 工作流能力。仓库当前提供 `specdev`：一套以项目内规格为事实来源、覆盖需求到验收的研发交付流程。
+这个仓库提供两套可独立使用的工作流。用 [Research SOP](research-sop/README.md) 理解陌生需求、评估方案和设计实验。确认进入研发后，可用 [SpecDev](specdev/README.md) 管理从需求到验收的交付过程。
 
-本仓库不是独立应用，也没有需要启动的服务。使用者需要先让支持 Claude 插件市场的宿主加载本仓库，再在实际业务项目中调用已安装的 Skill。
+两者通过同一个 Claude 插件市场清单分发。Codex 用户也可[单独安装 Research SOP](research-sop/README.md#安装与调用)。
 
 ## 项目概览
 
@@ -10,8 +10,8 @@
 | --- | --- |
 | Marketplace 名称 | `skills` |
 | Plugin 名称 | `skills` |
-| Marketplace 版本 | `1.0.0` |
-| 已发布 Skill | `specdev` |
+| Marketplace 版本 | `1.1.0` |
+| 已发布 Skill | `research-sop`、`specdev` |
 | Plugin 严格模式 | `false` |
 
 以上信息来自 [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)。
@@ -20,6 +20,7 @@
 
 本仓库适合：
 
+- 评估业务目标与拟议方案是否匹配，选择能够改变决策的验证方法。
 - 为 Claude 或兼容宿主安装项目级工作流；
 - 在团队内共享可审查、可版本化的 Skill 指令与配套资源；
 - 维护从需求、设计、接口到研发交付的标准流程；
@@ -31,7 +32,7 @@
 - 替代业务项目自己的源码、测试和发布流程；
 - 自动提供 Figma 等外部系统权限；相关连接器仍需在宿主环境中配置。
 
-## 安装与加载
+## 通过 Claude 插件市场安装
 
 ### 前置条件
 
@@ -41,16 +42,25 @@
 
 ### 操作步骤
 
-1. 在宿主中将本仓库注册为插件市场来源。
-2. 从该市场安装或启用名为 `skills` 的 Plugin。
-3. 确认宿主能够发现 `specdev` Skill。
-4. 切换到实际业务项目，再通过自然语言或 `specdev` 意图锚点启动工作流。
+在支持单步安装的 Claude Code 会话中输入以下命令。
 
-> **Needs Verification（需确认）**：本仓库没有固定 Claude Code 或其他宿主的版本，也没有声明对应的精确安装命令。请以所用宿主版本的插件市场入口为准；加载依据是仓库根目录的 [`.claude-plugin/marketplace.json`](.claude-plugin/marketplace.json)。
+```text
+/plugin install skills --marketplace strongminmin/skills
+```
+
+如果宿主将添加市场和安装插件分开，先添加 `strongminmin/skills`，再安装该市场的 `skills` 插件。详见 [Claude Code 插件安装说明](https://code.claude.com/docs/en/plugins/install)。
+
+在新会话中检查 `research-sop` 和 `specdev` 是否可用。其他宿主的安装方式请以对应版本的说明为准。
 
 ## 快速开始
 
-安装完成后，在需要管理的业务项目中发起对话。例如：
+### 理解或评估需求
+
+选择 `research-sop`，然后提出具体问题。例如“我们想给帮助中心加一个问答机器人。怎么判断它能不能减少重复咨询？”
+
+### 管理研发交付
+
+需要在业务项目中使用 `specdev` 时，可以从初始化开始。
 
 ```text
 specdev init
@@ -75,6 +85,12 @@ specdev goal
 这些写法是帮助 Skill 判断意图的可选锚点，不是需要在终端执行的 CLI 命令。`specdev` 会在目标项目中使用 `.specdev/` 保存可恢复的工作状态和交付产物。
 
 ## 可用 Skills
+
+### research-sop
+
+`research-sop` 根据问题选择轻量理解、决策分析或深度调研。它帮助读者分清直接作用和预期收益，核对证据，设计对照实验，并在研究转向时保留原始验收条件。独立使用时无需初始化项目。
+
+[使用示例与触发说明](research-sop/README.md) · [Skill 定义](research-sop/SKILL.md)
 
 ### specdev
 
@@ -108,6 +124,9 @@ specdev goal
 .
 ├── .claude-plugin/
 │   └── marketplace.json     # 插件市场清单与 Skill 注册入口
+├── research-sop/
+│   ├── SKILL.md             # 调研与证据判断方法
+│   └── README.md            # 安装方式、示例和验证方法
 ├── specdev/
 │   ├── SKILL.md             # Skill 主指令与工作流定义
 │   ├── README.md            # 面向使用者的完整文档
@@ -166,13 +185,15 @@ node specdev/scripts/state-helper.mjs --help
 
 ## 已知限制
 
-- 仓库当前只发布一个 Skill，尚未形成跨 Skill 的统一测试框架。
+- 自动选择 Skill 的行为因宿主、版本和问题表述而异。需要确认调用时，明确选择相应 Skill 并查看使用记录。
 - 外部连接器、模型能力和访问权限由宿主环境提供，不随本仓库安装。
 - `specdev` 状态脚本面向当前 Schema；状态迁移限制见其[使用文档](specdev/README.md#版本状态与变更传播)。
-- 当前仓库未提供许可证文件。对外分发、复制或二次发布前，需要由仓库维护者确认授权方式。
+- 仓库许可证见 [MIT License](LICENSE)。
 
 ## 文档索引
 
+- [Research SOP 使用文档](research-sop/README.md)
+- [Research SOP 定义](research-sop/SKILL.md)
 - [插件市场清单](.claude-plugin/marketplace.json)
 - [specdev 使用文档](specdev/README.md)
 - [specdev Skill 定义](specdev/SKILL.md)
